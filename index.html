@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Escuela Sabática (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* ================================================================
+   Escuela Sabática — styled after the paper Sabbath School class card:
+   a white page, pale-blue ledger rules, serif numerals,
+   wine for "present", gold for "studied".
+   ================================================================ */
+:root{
+  --paper:#ffffff; --ink:#231f20; --mute:#625659;
+  --wine:#7a1f3d; --gold:#a87a1e;
+  --rule:#b7cbe3;  /* the blue ruling of the paper card */
+  --wash:#eef4fb;  /* table headers, like the card's column heads */
+  --serif:"Source Serif 4",Georgia,serif;
+  --sans:"Atkinson Hyperlegible",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 var(--sans);overflow-x:clip;padding-bottom:84px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.1;margin:0}
+.wrap{max-width:760px;margin:auto;padding:0 18px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Header: the card's big title ---------- */
+header{border-bottom:4px double var(--rule);padding:18px 0 12px}
+header .wrap{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+header h1{font-size:40px;letter-spacing:-.01em;flex:1 1 auto}
+header p{margin:4px 0 0;color:var(--mute);font-size:17px}
+.link{background:none;border:0;min-height:44px;padding:0 4px;color:var(--wine);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+main{padding-top:18px}
+h2{font-size:28px;margin:8px 0 6px}
+.note{color:var(--mute);margin:0 0 14px}
+.status{min-height:26px;margin:0 0 6px;font-weight:700;color:var(--mute)}
+.status.ok{color:var(--wine)}
+
+/* ---------- The Saturday line ---------- */
+.day{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+.day div{flex:1}
+.day b{display:block;font:600 26px/1.15 var(--serif)}
+.day span{color:var(--mute);font-size:16px}
+.sq{width:52px;height:52px;flex:none;border:2px solid var(--rule);background:var(--paper);border-radius:3px;font:600 26px/1 var(--serif);color:var(--wine)}
+
+/* ---------- Class strip (secretary) ---------- */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--rule);margin:0 0 16px;scrollbar-width:thin}
+.tabs button{flex:none;min-height:50px;padding:0 14px;border:0;background:none;font-weight:700;color:var(--mute);border-bottom:4px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--wine);border-bottom-color:var(--wine)}
+
+/* ---------- The ledger: names × Presente / Estudió ---------- */
+.ledger{border-top:2px solid var(--ink)}
+.lh,.lr{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px;align-items:center;border-bottom:1px solid var(--rule)}
+.lh{font-size:14px;font-weight:700;color:var(--mute);background:var(--wash);padding:6px 8px}
+.lh span:not(:first-child){text-align:center}
+.lr{min-height:68px;padding:0 8px}
+.lr .nm{font-size:21px;text-align:left;background:none;border:0;padding:10px 0;overflow-wrap:anywhere}
+.box{justify-self:center;width:56px;height:56px;border:2px solid var(--rule);border-radius:3px;background:var(--paper);font:700 30px/1 var(--serif);color:transparent}
+.box[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+.box.st[aria-pressed=true]{background:var(--gold);border-color:var(--gold)}
+
+/* Remove-names mode */
+.lr .rm{grid-column:span 2;justify-self:end;min-height:50px;padding:0 16px;border:2px solid #a1261b;border-radius:3px;background:none;color:#a1261b;font-weight:700}
+.lr .rm.ask{background:#a1261b;color:#fff}
+.lr span.nm{font-size:21px;padding:10px 0;overflow-wrap:anywhere}
+
+/* ---------- Counters and inputs, ruled like the form ---------- */
+.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:76px;border-bottom:1px solid var(--rule);padding:8px 0}
+.line>label,.line>span{font-size:21px;font-weight:700}
+.ctl{display:flex;align-items:center;gap:14px}
+.ctl output{font:600 32px/1 var(--serif);min-width:44px;text-align:center}
+.field{min-height:56px;font-size:20px;border:2px solid var(--rule);border-radius:3px;padding:0 12px;background:var(--paper);width:100%}
+.money{width:160px;font:600 26px var(--serif)}
+.stackline{display:block;padding:12px 0;border-bottom:1px solid var(--rule)}
+.stackline span{display:block;font-size:21px;font-weight:700;margin-bottom:6px}
+.add{display:flex;gap:8px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.add .field{flex:1;width:auto}.add .plain{flex:none}
+.tally{font:600 22px/1.4 var(--serif);margin:18px 0 8px}
+
+.primary{width:100%;min-height:62px;border:0;border-radius:3px;background:var(--wine);color:#fff;font-size:22px;font-weight:700;margin:10px 0}
+.primary:disabled{opacity:.55}
+.plain{min-height:52px;padding:0 18px;border:2px solid var(--wine);border-radius:3px;background:none;color:var(--wine);font-weight:700}
+
+/* ---------- Tables: the paper card itself ---------- */
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{border:1px solid var(--rule);padding:8px 6px;text-align:center}
+th{background:var(--wash);font-size:14px;font-weight:700}
+td.n{font-family:var(--serif);font-weight:600;font-size:18px}
+td.w{text-align:left;white-space:nowrap}
+td.w small{display:block;color:var(--mute)}
+tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+
+.goal{padding:10px 0;border-bottom:1px solid var(--rule)}
+.goal p{margin:0 0 6px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.goal p span{font-family:var(--serif);font-weight:600}
+.meter{height:12px;background:var(--wash);border:1px solid var(--rule)}
+.meter i{display:block;height:100%;background:var(--wine)}
+
+/* ---------- Sign-in ---------- */
+.who{border-top:2px solid var(--ink);margin-top:8px}
+.who button{display:block;width:100%;text-align:left;min-height:66px;border:0;border-bottom:1px solid var(--rule);background:none;font:600 24px var(--serif);padding:0 6px}
+.who button.adm{color:var(--wine)}
+.err{color:#a1261b;font-weight:700;min-height:26px}
+
+/* ---------- Settings ---------- */
+.set{padding:16px 0 20px;border-bottom:2px solid var(--ink)}
+.set label{display:block;font-weight:700;margin:12px 0 4px}
+.set textarea{min-height:180px;padding:10px 12px;font-size:18px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 14px}
+.saved{margin-left:10px;font-weight:700;color:var(--wine)}
+
+/* ---------- Choice rows (export) ---------- */
+.pick{display:flex;gap:0;border:2px solid var(--wine);border-radius:3px;margin:0 0 14px;width:fit-content;max-width:100%}
+.pick button{min-height:50px;padding:0 20px;border:0;background:none;font-weight:700;color:var(--wine)}
+.pick button[aria-pressed=true]{background:var(--wine);color:#fff}
+
+/* ---------- Bottom tabs ---------- */
+nav{position:fixed;inset:auto 0 0 0;background:var(--paper);border-top:4px double var(--rule);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom)}
+nav[hidden]{display:none}
+nav button{min-height:64px;border:0;background:none;font-weight:700;font-size:15px;color:var(--mute)}
+nav button[aria-current=page]{color:var(--wine);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+
+@media(max-width:600px){
+  header h1{font-size:34px}
+  .lh,.lr{grid-template-columns:minmax(0,1fr) 64px 64px}
+  table{font-size:15px}
+  .stack thead{display:none}
+  .stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--rule)}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mute);font-family:var(--sans);font-weight:400;font-size:15px}
+  .stack tfoot td{border:0}
+}
+@media print{nav,header .link,.primary{display:none}body{padding:0}}
+
+/* Demo strip */
+.demo{background:#fdf6e3;border-bottom:1px solid #e8d9a8;color:#5a4410;font-size:15px;padding:8px 18px;text-align:center}
+.demo span{display:block;color:#7a6532;font-size:14px}
+</style>
+</head>
+<body>
+<div class="demo" role="note">Demo con datos de ejemplo desde enero de 2025: cualquier contraseña funciona y nada se guarda. <span>Demo with sample data since January 2025: any password works, nothing is saved.</span></div>
+<header><div class="wrap">
+  <div style="flex:1 1 auto"><h1 id="title">Escuela Sabática</h1><p id="who"></p></div>
+  <button class="link" id="lang" type="button">English</button>
+  <button class="link" id="out" type="button" data-act="logout" hidden>Salir</button>
+</div></header>
+
+<main class="wrap" id="app"><p class="note">Cargando…</p></main>
+<nav id="nav" hidden></nav>
+
+<script>
+// =====================================================================
+// DEMO ONLY: a pretend Supabase that keeps everything in memory.
+// Any password works; nothing is saved; refreshing starts over.
+// All names and numbers below are made-up sample data.
+// =====================================================================
+(() => {
+  const CLASSES = [
+    ['c1','Cuna',['Sofía Ramírez','Mateo Cruz','Valentina Ortiz','Lucas Herrera']],
+    ['c2','Primarios',['Emma Vargas','Daniel Rojas','Isabella Mendoza','Samuel Castro','Mía Reyes']],
+    ['c3','Menores',['Gabriel Torres','Camila Flores','Santiago Ruiz','Lucía Navarro','Diego Molina','Elena Peña']],
+    ['c4','Preadolescentes',['Andrés Silva','Paula Guzmán','Tomás Rivas','Renata Cabrera','Nicolás Soto']],
+    ['c5','Adolescentes',['Javier Medina','Daniela Aguilar','Sebastián Luna','Natalia Ríos','Adrián Campos','Mariana Fuentes']],
+    ['c6','Clase 1',['María López','José Ramírez','Ana Torres','Luis Fernández','Carmen Díaz','Pedro Morales','Rosa Jiménez','Jorge Vega']],
+    ['c7','Clase 2',['Teresa Gómez','Manuel Ortega','Patricia Romero','Ricardo Salas','Gloria Paredes','Alberto Núñez']],
+    ['c8','Clase 3',['Esther Castillo','Raúl Domínguez','Silvia Herrera','Fernando Lara','Irma Acosta','Héctor Cordero','Marta Bravo']],
+    ['c9','Clase 4',['Samuel Ibarra','Noemí Prieto','Rubén Esquivel','Lidia Montes','Abel Quiroga']]
+  ];
+  // One former member per class: came until LEFT, then was removed from the roster.
+  // Their old attendance must still show in old weeks and in the PDF.
+  const FORMER = ['Rebeca Salinas','Joaquín Peralta','Martina Cárdenas','Iván Robles','Lorena Paz','Ernesto Villa','Graciela Mora','Óscar Beltrán','Norma Treviño'];
+  const LEFT = '2026-11-07';     // first Saturday they no longer came
+  const JOINED = '2026-03-07';   // the last name on each roster is a newcomer who started this day
+  const START_YEAR = 2025;       // sample data runs from January 2025
+
+  const db = {
+    classes: CLASSES.map(([id, name, members], i) => ({ id, name, sort: i + 1, members, login_email: id + '@demo.org',
+      goals: { ofrenda: 150 + members.length * 20, miembros: members.length + 2, estudio: Math.ceil(members.length * 0.7), filiales: i > 4 ? 1 : '' } })),
+    profiles: [{ user_id: 'u-admin', class_id: null, is_admin: true }],
+    weeks: []
+  };
+  db.classes.forEach(c => db.profiles.push({ user_id: 'u-' + c.id, class_id: c.id, is_admin: false }));
+
+  // ---------- Sample attendance ----------
+  // Every Saturday from January 2025 up to (not including) the latest Saturday,
+  // so "today" is left blank for you to record.
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const today = new Date(); const last = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 1) % 7));
+
+  // Each person's habit: the first name never misses and always studies (so
+  // "Todos los sábados" isn't always 0), the second almost never misses,
+  // everyone else comes most weeks.
+  const habit = {};
+  db.classes.forEach((c, ci) => {
+    c.members.forEach((n, i) => { habit[c.id + n] = i === 0 ? { come: 1, study: 1 } : i === 1 ? { come: 0.97, study: 0.9 } : { come: 0.6 + rnd() * 0.32, study: 0.35 + rnd() * 0.5 }; });
+    habit[c.id + FORMER[ci]] = { come: 0.85, study: 0.6 };
+  });
+
+  for (let y = START_YEAR; y <= last.getFullYear(); y++) for (let q = 0; q < 4; q++) {
+    const st = new Date(y, q * 3, 1), en = new Date(y, q * 3 + 3, 1); if (st > last) break;
+    const f = new Date(st); f.setDate(1 + (6 - st.getDay() + 7) % 7);
+    let w = 0;
+    for (const d = new Date(f); d < en; d.setDate(d.getDate() + 7)) {
+      w++; if (d >= last) continue;
+      const day = ymd(d);
+      db.classes.forEach((c, ci) => {
+        if (rnd() < 0.03) return;   // now and then a class skips a Saturday (special program): no record
+        const newcomer = c.members[c.members.length - 1];
+        const people = [...c.members.filter(n => n !== newcomer || day >= JOINED), ...(day < LEFT ? [FORMER[ci]] : [])];
+        const presentes = people.filter(n => rnd() < habit[c.id + n].come);
+        const estudio = presentes.filter(n => rnd() < habit[c.id + n].study);
+        db.weeks.push({ id: `${c.id}_${y}-T${q + 1}_${w}`, class_id: c.id, quarter: `${y}-T${q + 1}`, date: day, week: w,
+          miembros: people.length, pres_n: presentes.length, est_n: estudio.length, visitas: Math.floor(rnd() * 3),
+          ofrenda: Math.round((2 + rnd() * 5) * presentes.length * 2) / 2, presentes, estudio, visit_names: rnd() < 0.2 ? 'Familia Ochoa' : '' });
+      });
+    }
+  }
+
+  let user = null;
+  const copy = x => JSON.parse(JSON.stringify(x));
+  // Minimal query builder: select / eq / in / order / maybeSingle / upsert / update / insert
+  function from(table) {
+    const st = { filters: [], op: 'select', payload: null, order: null, single: false };
+    const run = () => {
+      const rows = db[table];
+      const match = r => st.filters.every(([k, v, op]) => op === 'in' ? v.includes(r[k]) : r[k] === v);
+      if (st.op === 'select') {
+        let out = rows.filter(match).map(copy); if (st.order) out.sort((a, b) => (a[st.order] || 0) - (b[st.order] || 0));
+        if (table !== 'profiles' && user && !user.admin) out = out.filter(r => (table === 'classes' ? r.id : r.class_id) === user.cls);
+        return { data: st.single ? (out[0] || null) : out, error: null };
+      }
+      if (st.op === 'upsert') { const i = rows.findIndex(r => r.id === st.payload.id); i >= 0 ? (rows[i] = copy(st.payload)) : rows.push(copy(st.payload)); return { data: null, error: null }; }
+      if (st.op === 'update') { rows.filter(match).forEach(r => Object.assign(r, copy(st.payload))); return { data: null, error: null }; }
+      if (st.op === 'insert') { rows.push({ members: [], goals: {}, ...copy(st.payload) }); return { data: null, error: null }; }
+    };
+    const b = {
+      select() { st.op = 'select'; return b; }, eq(k, v) { st.filters.push([k, v]); return b; },
+      in(k, v) { st.filters.push([k, v, 'in']); return b; },
+      order(k) { st.order = k; return b; }, maybeSingle() { st.single = true; return b; },
+      upsert(p) { st.op = 'upsert'; st.payload = p; return b; }, update(p) { st.op = 'update'; st.payload = p; return b; },
+      insert(p) { st.op = 'insert'; st.payload = p; return b; },
+      then(ok, no) { return Promise.resolve(run()).then(ok, no); }
+    };
+    return b;
+  }
+  window.supabase = { createClient: () => ({
+    auth: {
+      getSession: async () => ({ data: { session: null } }),
+      getUser: async () => ({ data: { user: user && { id: user.id } } }),
+      signInWithPassword: async ({ email }) => {
+        const c = db.classes.find(c => c.login_email === email);
+        user = c ? { id: 'u-' + c.id, cls: c.id, admin: false } : { id: 'u-admin', admin: true };
+        return { error: null };
+      },
+      signOut: async () => { user = null; return { error: null }; }
+    },
+    rpc: async () => ({ data: db.classes.map(c => ({ id: c.id, name: c.name, login_email: c.login_email })), error: null }),
+    from,
+    channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },
+    removeAllChannels: async () => {}
+  }) };
+
+  window.CONFIG = { SUPABASE_URL: 'demo', SUPABASE_ANON_KEY: 'demo', ADMIN_EMAIL: 'secretaria@demo.org', NUMERIC_PASSWORDS: true, CHURCH_NAME: '' };
+})();
+</script>
+<script>
+/* =====================================================================
+   Escuela Sabática — attendance app
+   Data and logins: Supabase (see supabase/schema.sql)
+   Hosting: any static host (Netlify)
+   ===================================================================== */
+(() => {
+'use strict';
+
+// ---------- Text in both languages ----------
+const T = {
+ es:{title:'Escuela Sabática',other:'English',logout:'Salir',reg:'Registrar',res:'Trimestre',lid:'Todas',exp:'Exportar',aj:'Ajustes',
+  week:'Semana',of:'de',quarter:'Trimestre',qn:['primer','segundo','tercer','cuarto'],
+  name:'Nombre',present:'Presente',studied:'Estudió',members:'Miembros',presents:'Presentes',study:'Estudio diario',visits:'Visitas',offering:'Ofrenda',
+  hint:'Toca la casilla de “Presente” por cada persona que vino, y la de “Estudió” si estudió la lección cada día.',
+  noNames:'Esta clase todavía no tiene nombres. Escribe el primero abajo, o cuenta con los botones.',
+  newPerson:'Nombre de una persona nueva',add:'Agregar',editList:'Quitar nombres',endEdit:'Terminar',remove:'Quitar',sure:'Sí, quitar',editNote:'Toca “Quitar” y luego confírmalo. Su asistencia pasada se queda guardada.',visitNames:'Nombres de las visitas',
+  done:'Listo',saving:'Guardando…',saved:'Guardado',auto:'Todo se guarda solo.',err:'No se guardó. Revisa el internet; se intentará otra vez al tocar algo.',
+  tally:'{p} de {m} presentes, {e} estudiaron, {v} visitas',
+  who:'¿Qué clase eres?',whoNote:'Este teléfono recordará tu clase.',secretary:'Secretaría',
+  password:'Contraseña',enter:'Entrar',back:'Volver',badPw:'Esa contraseña no es correcta.',
+  noProfile:'Esta cuenta no tiene una clase asignada. Pide al secretario que la conecte.',
+  setup:'Falta configurar Supabase en config.js.',loadFail:'No se pudo cargar. Revisa el internet y vuelve a abrir la página.',
+  total:'Total',avg:'Promedio (÷{n})',goals:'Blancos',gOfr:'Ofrenda para Misiones',gMem:'Miembros',gEst:'Estudio diario (promedio)',gFil:'Escuelas Filiales',noGoal:'sin blanco',
+  allTitle:'Todas las clases',avgAtt:'Asistencia promedio',ofrTot:'Ofrenda del trimestre',cls:'Clase',all:'Todas',
+  expTitle:'Exportar a PDF',expNote:'Haz uno cada mes o cuando lo necesites. Incluye la tabla de cada clase y la asistencia de cada persona.',
+  month:'Mes',year:'Año',light:'Claro',dark:'Oscuro',download:'Descargar PDF',making:'Preparando el PDF…',dlOk:'Listo. Revisa tus descargas.',dlErr:'No se pudo crear el PDF. Revisa el internet e intenta otra vez.',
+  pdfTitle:'Escuela Sabática',created:'Creado el',byPerson:'Asistencia por persona',legend:'P = presente     E = estudió la lección cada día',times:'Veces',visitorsN:'Visitas (nombres)',noData:'Sin datos',
+  everySat:'Todos los sábados',everyNote:'Total = todos los sábados sumados. Todos los sábados = cuántas personas vinieron (o estudiaron) cada sábado que la clase registró. Sábados en este periodo: {n}.',
+  className:'Nombre de la clase',loginEmail:'Correo de la cuenta de esta clase',names:'Nombres, uno por línea',save:'Guardar cambios',addClass:'Agregar otra clase',
+  goalOfr:'Blanco de ofrenda ($)',goalMem:'Blanco de miembros',goalEst:'Blanco de estudio diario',goalFil:'Blanco de escuelas filiales'},
+ en:{title:'Sabbath School',other:'Español',logout:'Sign out',reg:'Record',res:'Quarter',lid:'All',exp:'Export',aj:'Settings',
+  week:'Week',of:'of',quarter:'Quarter',qn:['first','second','third','fourth'],
+  name:'Name',present:'Present',studied:'Studied',members:'Members',presents:'Present',study:'Daily study',visits:'Visitors',offering:'Offering',
+  hint:'Tap the “Present” box for each person who came, and “Studied” if they studied the lesson every day.',
+  noNames:'This class has no names yet. Type the first one below, or count with the buttons.',
+  newPerson:'Name of a new person',add:'Add',editList:'Remove names',endEdit:'Done',remove:'Remove',sure:'Yes, remove',editNote:'Tap “Remove”, then tap again to confirm. Their past attendance stays saved.',visitNames:'Visitor names',
+  done:'Done',saving:'Saving…',saved:'Saved',auto:'Everything saves by itself.',err:'Not saved. Check the internet; it will try again when you tap something.',
+  tally:'{p} of {m} present, {e} studied, {v} visitors',
+  who:'Which class are you?',whoNote:'This phone will remember your class.',secretary:'Secretary',
+  password:'Password',enter:'Sign in',back:'Back',badPw:'That password isn’t right.',
+  noProfile:'This account has no class assigned. Ask the secretary to connect it.',
+  setup:'Supabase isn’t set up yet in config.js.',loadFail:'Could not load. Check the internet and open the page again.',
+  total:'Total',avg:'Average (÷{n})',goals:'Goals',gOfr:'Mission offering',gMem:'Members',gEst:'Daily study (average)',gFil:'Branch Sabbath Schools',noGoal:'no goal',
+  allTitle:'All classes',avgAtt:'Average attendance',ofrTot:'Quarter offering',cls:'Class',all:'All',
+  expTitle:'Export to PDF',expNote:'Make one every month or whenever you need it. It includes each class table and each person’s attendance.',
+  month:'Month',year:'Year',light:'Light',dark:'Dark',download:'Download PDF',making:'Making the PDF…',dlOk:'Done. Check your downloads.',dlErr:'Could not make the PDF. Check the internet and try again.',
+  pdfTitle:'Sabbath School',created:'Created',byPerson:'Attendance by person',legend:'P = present     E = studied the lesson every day',times:'Times',visitorsN:'Visitors (names)',noData:'No data',
+  everySat:'Every Saturday',everyNote:'Total = all Saturdays added up. Every Saturday = how many people came (or studied) on every Saturday the class recorded. Saturdays in this period: {n}.',
+  className:'Class name',loginEmail:'This class’s login email',names:'Names, one per line',save:'Save changes',addClass:'Add another class',
+  goalOfr:'Offering goal ($)',goalMem:'Members goal',goalEst:'Daily study goal',goalFil:'Branch schools goal'}
+};
+let lang = 'es'; try { lang = localStorage.getItem('lang') || 'es'; } catch (e) {}
+const t = k => T[lang][k];
+const fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
+
+// ---------- Small helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = s => { const [a, b, c] = s.split('-').map(Number); return new Date(a, b - 1, c || 1); };
+const money = n => '$' + (Number(n) || 0).toFixed(2);
+const one = n => (Math.round(n * 10) / 10).toString();
+const loc = () => (lang === 'es' ? 'es' : 'en-US');
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Most recent Saturday (today if it is Saturday)
+function lastSat(d) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate()); d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); return d; }
+// Quarter key plus the list of its Saturdays (usually 13)
+function qInfo(s) {
+  const d = parse(s), q = Math.floor(d.getMonth() / 3), y = d.getFullYear();
+  const st = new Date(y, q * 3, 1), en = new Date(y, q * 3 + 3, 1), f = new Date(st);
+  f.setDate(1 + (6 - st.getDay() + 7) % 7);
+  const sats = []; for (const x = new Date(f); x < en; x.setDate(x.getDate() + 7)) sats.push(ymd(x));
+  return { key: y + '-T' + (q + 1), q, y, sats,
+    label: lang === 'es' ? `${cap(t('qn')[q])} trimestre de ${y}` : `${cap(t('qn')[q])} quarter of ${y}` };
+}
+const longDay = s => cap(parse(s).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }));
+const shortDay = s => parse(s).toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
+const monthName = s => cap(parse(s).toLocaleDateString(loc(), { month: 'long', year: 'numeric' }));
+
+// ---------- State ----------
+const S = { view: 'reg', cls: null, rcls: null, date: ymd(lastSat(new Date())), editing: false, rmAsk: -1 };
+const E = { mode: 'month', ref: S.date.slice(0, 7) + '-01', cid: '', theme: 'light', msg: '', busy: false };
+const L = { step: 'pick', list: [], email: '', label: '', err: '', busy: false };
+let sb = null, me = null, classes = [], weeks = {}, curQ = null, stat = '', lastEdit = 0, fatal = '';
+const pending = {}, timers = {}, saving = {}, again = {};
+const cls = id => classes.find(c => c.id === id);
+const isAdmin = () => !!me?.is_admin;
+const wid = (cid, date) => { const q = qInfo(date); return cid + '_' + q.key + '_' + (q.sats.indexOf(date) + 1); };
+
+// ---------- Database ----------
+async function loadClasses() {
+  const { data, error } = await sb.from('classes').select('*').order('sort');
+  if (error) throw error;
+  classes = data.map(c => ({ ...c, members: c.members || [], goals: c.goals || {} }));
+}
+async function loadQuarter(force) {
+  const k = qInfo(S.date).key; if (k === curQ && !force) return;
+  curQ = k;
+  const { data, error } = await sb.from('weeks').select('*').eq('quarter', k);
+  if (error) throw error;
+  if (curQ !== k) return;
+  weeks = {}; data.forEach(r => { weeks[r.id] = r; });
+}
+function live() {
+  sb.channel('resumen')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'weeks' }, p => {
+      const r = p.new; if (r && r.quarter === curQ) { weeks[r.id] = r; onData(); } })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'classes' }, async () => {
+      try { await loadClasses(); onData(); } catch (e) {} })
+    .subscribe();
+}
+
+// ---------- Attendance records ----------
+function rec(cid, date) {
+  const id = wid(cid, date);
+  if (pending[id]) return pending[id];
+  if (weeks[id]) return weeks[id];
+  const q = qInfo(date), c = cls(cid);
+  return { id, class_id: cid, quarter: q.key, date, week: q.sats.indexOf(date) + 1, miembros: c ? c.members.length : 0,
+    pres_n: 0, est_n: 0, visitas: 0, ofrenda: 0, presentes: [], estudio: [], visit_names: '' };
+}
+const COLS = ['id','class_id','quarter','date','week','miembros','pres_n','est_n','visitas','ofrenda','presentes','estudio','visit_names'];
+function edit(fn) {
+  const c = cls(S.cls); if (!c) return;
+  const r = JSON.parse(JSON.stringify(rec(S.cls, S.date)));
+  r.presentes = r.presentes || []; r.estudio = r.estudio || [];
+  fn(r);
+  if (c.members.length) {
+    // An older Saturday that was already saved keeps everyone marked on it, even people
+    // removed from the roster later, and keeps its own member count.
+    const past = !!weeks[r.id] && r.date < ymd(lastSat(new Date()));
+    if (!past) {   // this week or a brand-new record: match today's roster
+      r.presentes = r.presentes.filter(n => c.members.includes(n));
+      r.estudio = r.estudio.filter(n => c.members.includes(n));
+      r.miembros = c.members.length;
+    }
+    r.pres_n = r.presentes.length; r.est_n = r.estudio.length;
+    r.miembros = Math.max(r.miembros | 0, new Set([...r.presentes, ...r.estudio]).size);
+  }
+  for (const k of ['pres_n','est_n','visitas','miembros']) r[k] = Math.max(0, r[k] | 0);
+  pending[r.id] = r; lastEdit = Date.now(); paintEntry();
+  clearTimeout(timers[r.id]); timers[r.id] = setTimeout(() => save(r.id), 700);
+}
+async function save(id) {
+  clearTimeout(timers[id]); if (!pending[id]) return;
+  if (saving[id]) { again[id] = 1; return; }
+  saving[id] = 1; setStat('saving');
+  const r = pending[id], row = {}; COLS.forEach(k => { row[k] = r[k]; });
+  const { error } = await sb.from('weeks').upsert(row);
+  if (error) setStat('err');
+  else { weeks[id] = { ...weeks[id], ...row }; if (pending[id] === r) delete pending[id]; setStat('saved'); }
+  saving[id] = 0; if (again[id]) { again[id] = 0; save(id); }
+}
+function setStat(s) { stat = s; const el = $('status'); if (el) { el.textContent = s ? t(s) : t('auto'); el.className = 'status' + (s === 'saved' ? ' ok' : ''); } }
+
+// ---------- Screens ----------
+function dayLine() {
+  const q = qInfo(S.date);
+  return `<div class="day"><button class="sq" data-act="prev" aria-label="Previous week">‹</button>
+    <div><b>${esc(longDay(S.date))}</b><span>${t('week')} ${q.sats.indexOf(S.date) + 1} ${t('of')} ${q.sats.length}, ${esc(q.label.toLowerCase())}</span></div>
+    <button class="sq" data-act="next" aria-label="Next week">›</button></div>`;
+}
+const tabs = (act, sel, withAll) => `<div class="tabs" role="group">${withAll ? `<button data-act="${act}" data-id="" aria-pressed="${!sel}">${t('all')}</button>` : ''}${classes.map(c => `<button data-act="${act}" data-id="${esc(c.id)}" aria-pressed="${c.id === sel}">${esc(c.name)}</button>`).join('')}</div>`;
+const counter = (label, k, v) => `<div class="line"><span>${label}</span><div class="ctl"><button class="sq" data-act="dec" data-k="${k}" aria-label="−">−</button><output id="o-${k}">${v}</output><button class="sq" data-act="inc" data-k="${k}" aria-label="+">+</button></div></div>`;
+
+function vLogin() {
+  if (L.step === 'pick') return `<h2>${t('who')}</h2><p class="note">${t('whoNote')}</p><div class="who">
+    ${L.list.map(c => `<button data-act="pick" data-email="${esc(c.login_email)}" data-label="${esc(c.name)}">${esc(c.name)}</button>`).join('')}
+    <button class="adm" data-act="pick" data-email="${esc(CONFIG.ADMIN_EMAIL)}" data-label="${esc(t('secretary'))}">${t('secretary')}</button></div>
+    <p class="err">${L.err ? esc(L.err) : ''}</p>`;
+  return `<h2>${esc(L.label)}</h2>
+    <form id="pwform"><label class="stackline"><span>${t('password')}</span>
+    <input class="field" id="pw" type="password" autocomplete="current-password" ${CONFIG.NUMERIC_PASSWORDS ? 'inputmode="numeric"' : ''} required></label>
+    <p class="err" aria-live="polite">${L.err ? esc(L.err) : ''}</p>
+    <button class="primary" ${L.busy ? 'disabled' : ''}>${t('enter')}</button></form>
+    <button class="plain" data-act="lback">${t('back')}</button>`;
+}
+
+function vReg() {
+  if (!isAdmin()) S.cls = me.class_id;
+  if (!cls(S.cls)) S.cls = classes[0]?.id;
+  const c = cls(S.cls); if (!c) return `<p class="note">${t('loadFail')}</p>`;
+  const r = rec(S.cls, S.date);
+  const body = c.members.length && S.editing
+    ? `<p class="note">${t('editNote')}</p><div class="ledger">${c.members.map((n, i) => `<div class="lr"><span class="nm">${esc(n)}</span>
+        <button class="rm${S.rmAsk === i ? ' ask' : ''}" data-act="rm" data-i="${i}">${S.rmAsk === i ? t('sure') : t('remove')}</button></div>`).join('')}</div>
+      <p><button class="plain" data-act="editlist">${t('endEdit')}</button></p>`
+    : c.members.length
+    ? `<p class="note">${t('hint')}</p><div class="ledger"><div class="lh"><span>${t('name')}</span><span>${t('present')}</span><span>${t('studied')}</span></div>
+      ${c.members.map((n, i) => `<div class="lr"><button class="nm" data-act="pres" data-i="${i}">${esc(n)}</button>
+        <button class="box" data-act="pres" data-i="${i}" aria-label="${esc(n)}: ${t('present')}" aria-pressed="${r.presentes.includes(n)}">✓</button>
+        <button class="box st" data-act="est" data-i="${i}" aria-label="${esc(n)}: ${t('studied')}" aria-pressed="${r.estudio.includes(n)}">✓</button></div>`).join('')}</div>
+      <p><button class="link" data-act="editlist">${t('editList')}</button></p>`
+    : `<p class="note">${t('noNames')}</p>${counter(t('members'), 'miembros', r.miembros)}${counter(t('presents'), 'pres_n', r.pres_n)}${counter(t('study'), 'est_n', r.est_n)}`;
+  return dayLine() + (isAdmin() ? tabs('cls', S.cls) : '') +
+    `<p class="${'status' + (stat === 'saved' ? ' ok' : '')}" id="status" aria-live="polite">${stat ? t(stat) : t('auto')}</p>` + body +
+    `<div class="add"><input class="field" id="newp" placeholder="${t('newPerson')}" aria-label="${t('newPerson')}"><button class="plain" data-act="addp">${t('add')}</button></div>` +
+    counter(t('visits'), 'visitas', r.visitas) +
+    `<label class="stackline"><span>${t('visitNames')}</span><input class="field" id="vn" value="${esc(r.visit_names)}"></label>
+    <div class="line"><label for="ofr">${t('offering')} ($)</label><input class="field money" id="ofr" type="number" inputmode="decimal" min="0" step="0.01" value="${Number(r.ofrenda) || ''}" placeholder="0.00"></div>
+    <p class="tally" id="tally"></p><button class="primary" data-act="done">${t('done')}</button>`;
+}
+function paintEntry() {
+  if (S.view !== 'reg' || !$('tally')) return;
+  const c = cls(S.cls), r = rec(S.cls, S.date);
+  document.querySelectorAll('.box[data-act=pres]').forEach(b => b.setAttribute('aria-pressed', r.presentes.includes(c.members[b.dataset.i])));
+  document.querySelectorAll('.box[data-act=est]').forEach(b => b.setAttribute('aria-pressed', r.estudio.includes(c.members[b.dataset.i])));
+  for (const k of ['miembros','pres_n','est_n','visitas']) if ($('o-' + k)) $('o-' + k).textContent = r[k];
+  $('tally').textContent = fill(t('tally'), { p: r.pres_n, m: r.miembros, e: r.est_n, v: r.visitas });
+}
+
+function goal(label, val, g, f) {
+  g = Number(g) || 0; const p = g ? Math.min(100, val / g * 100) : 0;
+  return `<div class="goal"><p><b>${label}</b><span>${f(val)} / ${g ? f(g) : t('noGoal')}</span></p>${g ? `<div class="meter"><i style="width:${p}%"></i></div>` : ''}</div>`;
+}
+function vRes() {
+  if (!isAdmin()) S.rcls = me.class_id;
+  if (!cls(S.rcls)) S.rcls = classes[0]?.id;
+  const c = cls(S.rcls); if (!c) return '';
+  const q = qInfo(S.date), n = q.sats.length, rows = q.sats.map(d => ({ d, r: weeks[wid(c.id, d)] }));
+  const tot = k => rows.reduce((a, x) => a + (x.r ? Number(x.r[k]) || 0 : 0), 0), G = c.goals;
+  const lastM = [...rows].reverse().find(x => x.r)?.r.miembros ?? c.members.length;
+  const cell = (r, k, f) => r ? (f ? f(r[k]) : r[k]) : '';
+  return `<h2>${esc(c.name)}</h2><p class="note">${esc(q.label)}</p>` + (isAdmin() ? tabs('rcls', S.rcls) : '') +
+    `<div class="scroll"><table><thead><tr><th>${t('week')}</th><th>${t('members')}</th><th>${t('presents')}</th><th>${t('study')}</th><th>${t('visits')}</th><th>${t('offering')}</th></tr></thead><tbody>
+    ${rows.map((x, i) => `<tr><td class="w">${i + 1}<small>${esc(shortDay(x.d))}</small></td><td class="n">${cell(x.r, 'miembros')}</td><td class="n">${cell(x.r, 'pres_n')}</td><td class="n">${cell(x.r, 'est_n')}</td><td class="n">${cell(x.r, 'visitas')}</td><td class="n">${cell(x.r, 'ofrenda', money)}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td class="w">${t('total')}</td><td></td><td class="n">${tot('pres_n')}</td><td class="n">${tot('est_n')}</td><td class="n">${tot('visitas')}</td><td class="n">${money(tot('ofrenda'))}</td></tr>
+    <tr><td class="w">${fill(t('avg'), { n })}</td><td></td><td class="n">${one(tot('pres_n') / n)}</td><td class="n">${one(tot('est_n') / n)}</td><td></td><td></td></tr></tfoot></table></div>
+    <h2 style="margin-top:26px">${t('goals')}</h2>
+    ${goal(t('gOfr'), tot('ofrenda'), G.ofrenda, money)}${goal(t('gMem'), lastM, G.miembros, String)}${goal(t('gEst'), tot('est_n') / n, G.estudio, one)}
+    <div class="goal"><p><b>${t('gFil')}</b><span>${G.filiales ? esc(G.filiales) : t('noGoal')}</span></p></div>`;
+}
+function vAll() {
+  const q = qInfo(S.date), n = q.sats.length;
+  const data = classes.map(c => { const r = weeks[wid(c.id, S.date)], all = q.sats.map(d => weeks[wid(c.id, d)]).filter(Boolean);
+    return { c, r, avg: all.reduce((a, x) => a + x.pres_n, 0) / n, ofr: all.reduce((a, x) => a + (Number(x.ofrenda) || 0), 0) }; });
+  const s = k => data.reduce((a, x) => a + (x.r ? Number(x.r[k]) || 0 : 0), 0);
+  return `<h2>${t('allTitle')}</h2>` + dayLine() +
+    `<table class="stack"><thead><tr><th>${t('cls')}</th><th>${t('presents')}</th><th>${t('study')}</th><th>${t('visits')}</th><th>${t('offering')}</th><th>${t('avgAtt')}</th><th>${t('ofrTot')}</th></tr></thead><tbody>
+    ${data.map(x => `<tr><td class="w"><b>${esc(x.c.name)}</b></td><td class="n">${x.r ? x.r.pres_n + ' / ' + x.r.miembros : '–'}</td><td class="n">${x.r ? x.r.est_n : '–'}</td><td class="n">${x.r ? x.r.visitas : '–'}</td><td class="n">${x.r ? money(x.r.ofrenda) : '–'}</td><td class="n">${one(x.avg)}</td><td class="n">${money(x.ofr)}${Number(x.c.goals.ofrenda) ? ' / ' + money(x.c.goals.ofrenda) : ''}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td class="w">${t('total')}</td><td class="n">${s('pres_n')} / ${s('miembros')}</td><td class="n">${s('est_n')}</td><td class="n">${s('visitas')}</td><td class="n">${money(s('ofrenda'))}</td><td class="n">${one(data.reduce((a, x) => a + x.avg, 0))}</td><td class="n">${money(data.reduce((a, x) => a + x.ofr, 0))}</td></tr></tfoot></table>`;
+}
+function vExp() {
+  if (!isAdmin()) E.cid = me.class_id;
+  const per = period().label;
+  const pick = (act, opts, cur) => `<div class="pick">${opts.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+  return `<h2>${t('expTitle')}</h2><p class="note">${t('expNote')}</p>
+    ${pick('emode', [['month', t('month')], ['quarter', t('quarter')], ['year', t('year')]], E.mode)}
+    <div class="day"><button class="sq" data-act="eprev" aria-label="Previous">‹</button><div><b>${esc(per)}</b></div><button class="sq" data-act="enext" aria-label="Next">›</button></div>
+    ${isAdmin() ? tabs('ecls', E.cid, true) : ''}
+    ${pick('etheme', [['light', t('light')], ['dark', t('dark')]], E.theme)}
+    <button class="primary" data-act="pdf" ${E.busy ? 'disabled' : ''}>${E.busy ? t('making') : t('download')}</button>
+    <p class="status" aria-live="polite">${E.msg ? t(E.msg) : ''}</p>`;
+}
+function vAj() {
+  const g = c => c.goals || {};
+  return `<h2>${t('aj')}</h2>` + classes.map(c => `<section class="set" data-cid="${esc(c.id)}">
+    <label>${t('className')}<input class="field" data-f="name" value="${esc(c.name)}"></label>
+    <label>${t('loginEmail')}<input class="field" data-f="login_email" type="email" value="${esc(c.login_email || '')}"></label>
+    <label>${t('names')}<textarea class="field" data-f="members">${esc(c.members.join('\n'))}</textarea></label>
+    <div class="grid2">
+      <label>${t('goalOfr')}<input class="field" data-f="ofrenda" type="number" inputmode="decimal" value="${esc(g(c).ofrenda ?? '')}"></label>
+      <label>${t('goalMem')}<input class="field" data-f="miembros" type="number" inputmode="numeric" value="${esc(g(c).miembros ?? '')}"></label>
+      <label>${t('goalEst')}<input class="field" data-f="estudio" type="number" inputmode="numeric" value="${esc(g(c).estudio ?? '')}"></label>
+      <label>${t('goalFil')}<input class="field" data-f="filiales" type="number" inputmode="numeric" value="${esc(g(c).filiales ?? '')}"></label>
+    </div>
+    <button class="plain" style="margin-top:14px" data-act="savecls" data-id="${esc(c.id)}">${t('save')}</button><span class="saved" aria-live="polite"></span>
+  </section>`).join('') + `<p><button class="plain" data-act="addcls">${t('addClass')}</button></p>`;
+}
+
+function render() {
+  document.documentElement.lang = lang;
+  $('lang').textContent = t('other'); $('out').textContent = t('logout');
+  const inside = !!me && classes.length > 0;
+  $('title').textContent = t('title');
+  $('who').textContent = inside ? (isAdmin() ? t('secretary') : (cls(me.class_id)?.name || '')) : (CONFIG.CHURCH_NAME || '');
+  $('out').hidden = !me; $('nav').hidden = !inside;
+  if (fatal) { $('app').innerHTML = `<p class="note">${esc(fatal)}</p>`; return; }
+  if (!me) { $('app').innerHTML = vLogin(); $('pw')?.focus(); return; }
+  if (!inside) { $('app').innerHTML = `<p class="note">${t('noProfile')}</p>`; return; }
+  const views = isAdmin() ? ['reg','res','lid','exp','aj'] : ['reg','res','exp'];
+  if (!views.includes(S.view)) S.view = 'reg';
+  $('nav').innerHTML = views.map(v => `<button data-act="view" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${t(v)}</button>`).join('');
+  $('app').innerHTML = { reg: vReg, res: vRes, lid: vAll, exp: vExp, aj: vAj }[S.view]();
+  paintEntry(); labelStacks();
+}
+// Phones: label each cell of a stacked table with its column name
+function labelStacks() {
+  document.querySelectorAll('.stack').forEach(tb => { const h = [...tb.rows[0].cells].map(c => c.textContent);
+    tb.querySelectorAll('tbody td, tfoot td').forEach(td => { td.dataset.l = h[td.cellIndex] || ''; }); });
+}
+// Re-draw after data changes without wiping what someone is typing
+function onData() {
+  const f = document.activeElement;
+  if (S.view === 'reg' && (Date.now() - lastEdit < 4000 || f?.matches?.('#app input'))) { paintEntry(); return; }
+  if (f?.matches?.('#app input, #app textarea')) return;
+  render();
+}
+
+// ---------- PDF export ----------
+const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+async function libs() {
+  if (!window.jspdf) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  if (!window.jspdf.jsPDF.API.autoTable) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+}
+// The chosen export period: its Saturdays, the quarters they belong to, and its title
+function period() {
+  const q = qInfo(E.ref), y = parse(E.ref).getFullYear();
+  if (E.mode === 'year') {
+    const qs = [0, 1, 2, 3].map(i => qInfo(y + '-' + pad(i * 3 + 1) + '-01'));
+    return { qs, sats: qs.flatMap(x => x.sats), label: t('year') + ' ' + y };
+  }
+  if (E.mode === 'month') return { qs: [q], sats: q.sats.filter(s => s.startsWith(E.ref.slice(0, 7))), label: monthName(E.ref) };
+  return { qs: [q], sats: q.sats, label: q.label };
+}
+async function makePdf() {
+  await libs();
+  const P = period(), sats = P.sats, per = P.label;
+  const wk = d => qInfo(d).sats.indexOf(d) + 1;   // week number inside its own quarter
+  const { data, error } = await sb.from('weeks').select('*').in('quarter', P.qs.map(x => x.key));
+  if (error) throw error;
+  const recs = {}; data.forEach(r => { recs[r.id] = r; });
+  const get = (cid, d) => recs[wid(cid, d)];
+  const list = E.cid ? [cls(E.cid)].filter(Boolean) : classes;
+  const dark = E.theme === 'dark';
+  const C = dark
+    ? { bg:[27,22,24], ink:[240,234,235], mute:[190,176,180], head:[46,58,78], headInk:[226,236,248], line:[70,82,102], alt:[33,28,31], foot:[40,34,38], accent:[214,140,165] }
+    : { bg:[255,255,255], ink:[35,31,32], mute:[98,86,89], head:[238,244,251], headInk:[35,31,32], line:[183,203,227], alt:[250,252,255], foot:[255,255,255], accent:[122,31,61] };
+  const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' }), W = 612;
+  const painted = new Set();
+  const paint = () => { const p = doc.getCurrentPageInfo().pageNumber; if (painted.has(p)) return; painted.add(p); doc.setFillColor(...C.bg); doc.rect(0, 0, W, 792, 'F'); };
+  const text = (s, x, y, size, font, col, maxW) => { doc.setFont(font === 'serif' ? 'times' : 'helvetica', font === 'serif' || font === 'bold' ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...(col || C.ink)); doc.text(String(s), x, y, maxW ? { maxWidth: maxW } : {}); };
+  const table = o => doc.autoTable({ theme: 'grid', margin: { left: 40, right: 40, top: 50 }, showFoot: 'lastPage',
+    styles: { fontSize: 10, textColor: C.ink, lineColor: C.line, lineWidth: 0.6, fillColor: C.bg, halign: 'center', cellPadding: 4 },
+    headStyles: { fillColor: C.head, textColor: C.headInk, fontStyle: 'bold' }, alternateRowStyles: { fillColor: C.alt },
+    footStyles: { fillColor: C.foot, textColor: C.ink, fontStyle: 'bold' }, willDrawPage: paint, ...o });
+  // Title block styled like the paper card
+  const head = (title, sub) => { paint(); text(title, 40, 66, 30, 'serif'); doc.setDrawColor(...C.line); doc.setLineWidth(1); doc.line(40, 76, W - 40, 76); doc.line(40, 79, W - 40, 79); text(sub, 40, 98, 12, 'sans', C.mute); };
+  const sum = (cid, k) => sats.reduce((a, d) => a + (Number(get(cid, d)?.[k]) || 0), 0);
+  const membersOf = c => { const r = [...sats].reverse().map(d => get(c.id, d)).find(Boolean); return r ? r.miembros : c.members.length; };
+  // How many people were marked (k = 'presentes' or 'estudio') on EVERY Saturday the class
+  // recorded in the period. '-' if the class recorded nothing or doesn't use names.
+  const everySat = (c, k) => {
+    const rs = sats.map(d => get(c.id, d)).filter(Boolean);
+    const usesNames = c.members.length || rs.some(r => (r.presentes || []).length || (r.estudio || []).length);
+    if (!rs.length || !usesNames) return '-';
+    let common = new Set(rs[0][k] || []);
+    for (const r of rs.slice(1)) { const s = new Set(r[k] || []); common = new Set([...common].filter(nm => s.has(nm))); }
+    return common.size;
+  };
+  const addUp = a => a.some(x => x !== '-') ? a.reduce((s, x) => s + (x === '-' ? 0 : x), 0) : '-';
+
+  // Summary page: totals (all Saturdays added up) and "every Saturday" counts per class
+  head(t('pdfTitle'), per + '      ' + t('created') + ' ' + new Date().toLocaleDateString(loc()));
+  const tot = { m: 0, p: 0, pa: [], e: 0, ea: [], v: 0, o: 0 };
+  const body = list.map(c => {
+    const m = membersOf(c), p = sum(c.id, 'pres_n'), pa = everySat(c, 'presentes'), e = sum(c.id, 'est_n'), ea = everySat(c, 'estudio'), v = sum(c.id, 'visitas'), o = sum(c.id, 'ofrenda');
+    tot.m += m; tot.p += p; tot.pa.push(pa); tot.e += e; tot.ea.push(ea); tot.v += v; tot.o += o;
+    return [c.name, m, p, pa, e, ea, v, money(o)]; });
+  const cellOf = (content, o) => ({ content, ...o });
+  table({ startY: 114,
+    head: [[cellOf(t('cls'), { rowSpan: 2 }), cellOf(t('members'), { rowSpan: 2 }), cellOf(t('presents'), { colSpan: 2 }), cellOf(t('study'), { colSpan: 2 }), cellOf(t('visits'), { rowSpan: 2 }), cellOf(t('offering'), { rowSpan: 2 })],
+           [t('total'), t('everySat'), t('total'), t('everySat')]],
+    body, foot: [[t('total'), tot.m, tot.p, addUp(tot.pa), tot.e, addUp(tot.ea), tot.v, money(tot.o)]],
+    columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } } });
+  text(fill(t('everyNote'), { n: sats.length }), 40, doc.lastAutoTable.finalY + 18, 9, 'sans', C.mute, W - 80);
+
+  for (const c of list) {
+    doc.addPage(); head(c.name, per);
+    const rows = sats.map(d => { const r = get(c.id, d); return [t('week') + ' ' + wk(d) + ', ' + shortDay(d), r ? r.miembros : '', r ? r.pres_n : '', r ? r.est_n : '', r ? r.visitas : '', r ? money(r.ofrenda) : '', r?.visit_names || '']; });
+    table({ startY: 114, head: [[t('week'), t('members'), t('presents'), t('study'), t('visits'), t('offering'), t('visitorsN')]], body: rows,
+      foot: [[t('total'), '', sum(c.id, 'pres_n'), sum(c.id, 'est_n'), sum(c.id, 'visitas'), money(sum(c.id, 'ofrenda')), ''],
+             [t('everySat'), '', everySat(c, 'presentes'), everySat(c, 'estudio'), '', '', '']],
+      columnStyles: { 0: { halign: 'left' }, 6: { halign: 'left', cellWidth: 120 } } });
+    // Attendance by person: one row per name, one column per Saturday.
+    // A year is split into one grid per quarter so the columns fit on the page.
+    const chunks = E.mode === 'year' ? P.qs.map(x => ({ label: x.label, sats: x.sats })) : [{ label: '', sats }];
+    let y = doc.lastAutoTable.finalY + 34, drew = false;
+    for (const ch of chunks) {
+      const rs = ch.sats.map(d => get(c.id, d));
+      if (!rs.some(Boolean)) continue;                       // nothing recorded in this part
+      const names = [...new Set([...c.members, ...rs.flatMap(r => r ? [...(r.presentes || []), ...(r.estudio || [])] : [])])];
+      if (!names.length) continue;
+      if (y > 700) { doc.addPage(); paint(); y = 64; }
+      text(t('byPerson') + (ch.label ? ': ' + ch.label : ''), 40, y, 16, 'serif');
+      const grid = names.map(nm => { let k = 0; const cells = rs.map(r => { if (!r) return '';
+        const p = (r.presentes || []).includes(nm), e = (r.estudio || []).includes(nm); if (p) k++; return [p ? 'P' : '', e ? 'E' : ''].filter(Boolean).join(' '); }); return [nm, ...cells, k]; });
+      table({ startY: y + 10, styles: { fontSize: 8, textColor: C.ink, lineColor: C.line, lineWidth: 0.6, fillColor: C.bg, halign: 'center', cellPadding: 3 },
+        head: [[t('name'), ...ch.sats.map(shortDay), t('times')]], body: grid, columnStyles: { 0: { halign: 'left', cellWidth: 110, fontStyle: 'bold' } } });
+      y = doc.lastAutoTable.finalY + 34; drew = true;
+    }
+    if (drew) text(t('legend'), 40, doc.lastAutoTable.finalY + 16, 9, 'sans', C.mute);
+    else { if (y > 740) { doc.addPage(); paint(); y = 64; } text(t('byPerson'), 40, y, 16, 'serif'); text(t('noData'), 40, y + 20, 10, 'sans', C.mute); }
+  }
+  const fname = (t('pdfTitle') + ' ' + per + (E.cid ? ' ' + (cls(E.cid)?.name || '') : '') + (dark ? ' ' + t('dark') : ''))
+    .replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim() + '.pdf';
+  doc.save(fname);
+}
+
+// ---------- Taps and typing ----------
+async function move(days) { const d = parse(S.date); d.setDate(d.getDate() + days); S.date = ymd(d); stat = '';
+  try { await loadQuarter(); } catch (e) {} render(); }
+function emove(dir) { const d = parse(E.ref); d.setMonth(d.getMonth() + dir * { month: 1, quarter: 3, year: 12 }[E.mode]); E.ref = ymd(d); E.msg = ''; render(); }
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, c = cls(S.cls);
+  if (a === 'view') { S.view = b.dataset.v; S.editing = false; S.rmAsk = -1; stat = ''; E.msg = ''; render(); scrollTo(0, 0); }
+  else if (a === 'pick') { L.email = b.dataset.email; L.label = b.dataset.label; L.step = 'pw'; L.err = ''; render(); }
+  else if (a === 'lback') { L.step = 'pick'; L.err = ''; render(); }
+  else if (a === 'logout') { await sb.removeAllChannels(); await sb.auth.signOut(); me = null; classes = []; weeks = {}; curQ = null; L.step = 'pick'; await loadLoginList(); render(); scrollTo(0, 0); }
+  else if (a === 'prev') move(-7); else if (a === 'next') move(7);
+  else if (a === 'cls') { S.cls = b.dataset.id; S.editing = false; S.rmAsk = -1; stat = ''; render(); }
+  else if (a === 'rcls') { S.rcls = b.dataset.id; render(); }
+  else if (a === 'pres' || a === 'est') { const n = c.members[b.dataset.i], k = a === 'pres' ? 'presentes' : 'estudio';
+    edit(r => { r[k] = r[k].includes(n) ? r[k].filter(x => x !== n) : [...r[k], n]; }); }
+  else if (a === 'inc' || a === 'dec') { const k = b.dataset.k; edit(r => { r[k] = (r[k] | 0) + (a === 'inc' ? 1 : -1); }); }
+  else if (a === 'addp') { const n = $('newp').value.trim(); if (!n || c.members.includes(n)) return;
+    const members = [...c.members, n]; const { error } = await sb.from('classes').update({ members }).eq('id', c.id);
+    if (error) { setStat('err'); return; } c.members = members; lastEdit = 0; render(); }
+  else if (a === 'editlist') { S.editing = !S.editing; S.rmAsk = -1; render(); }
+  else if (a === 'rm') { const i = +b.dataset.i;
+    if (S.rmAsk !== i) { S.rmAsk = i; render(); return; }
+    const members = c.members.filter((_, k) => k !== i);
+    const { error } = await sb.from('classes').update({ members }).eq('id', c.id);
+    if (error) { setStat('err'); return; } c.members = members; S.rmAsk = -1; if (!members.length) S.editing = false; render(); }
+  else if (a === 'done') { const id = wid(S.cls, S.date); if (pending[id]) await save(id); else setStat('saved'); }
+  else if (a === 'emode') { E.mode = b.dataset.v; E.msg = ''; render(); }
+  else if (a === 'eprev') emove(-1); else if (a === 'enext') emove(1);
+  else if (a === 'ecls') { E.cid = b.dataset.id; E.msg = ''; render(); }
+  else if (a === 'etheme') { E.theme = b.dataset.v; render(); }
+  else if (a === 'pdf') { if (E.busy) return; E.busy = true; E.msg = ''; render();
+    try { await makePdf(); E.msg = 'dlOk'; } catch (err) { E.msg = 'dlErr'; } E.busy = false; render(); }
+  else if (a === 'savecls') { const box = b.closest('.set'), f = k => box.querySelector(`[data-f=${k}]`).value.trim(), out = box.querySelector('.saved');
+    const members = [...new Set(box.querySelector('[data-f=members]').value.split('\n').map(s => s.trim()).filter(Boolean))];
+    const { error } = await sb.from('classes').update({ name: f('name') || cls(b.dataset.id).name, login_email: f('login_email') || null, members,
+      goals: { ofrenda: f('ofrenda'), miembros: f('miembros'), estudio: f('estudio'), filiales: f('filiales') } }).eq('id', b.dataset.id);
+    out.textContent = error ? t('err') : t('saved'); if (!error) { await loadClasses(); } }
+  else if (a === 'addcls') { const n = classes.length + 1;
+    const { error } = await sb.from('classes').insert({ id: 'c' + Date.now(), name: t('cls') + ' ' + n, sort: n });
+    if (!error) { await loadClasses(); render(); } }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'ofr') { const v = parseFloat(e.target.value); edit(r => { r.ofrenda = isNaN(v) ? 0 : Math.round(v * 100) / 100; }); }
+  else if (e.target.id === 'vn') { const v = e.target.value; edit(r => { r.visit_names = v; }); }
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'newp' && e.key === 'Enter') document.querySelector('[data-act=addp]')?.click(); });
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'pwform') return; e.preventDefault();
+  // Read the password BEFORE redrawing: render() replaces the input with an empty one
+  const password = $('pw')?.value || '';
+  L.busy = true; L.err = ''; render();
+  const { error } = await sb.auth.signInWithPassword({ email: L.email, password });
+  L.busy = false;
+  if (error) { L.err = /invalid login credentials/i.test(error.message) ? t('badPw') : t('badPw') + ' (' + error.message + ')'; render(); return; }
+  await enter();
+});
+$('lang').addEventListener('click', () => { lang = lang === 'es' ? 'en' : 'es'; try { localStorage.setItem('lang', lang); } catch (e) {} render(); });
+
+// ---------- Start ----------
+async function loadLoginList() {
+  const { data, error } = await sb.rpc('login_list');
+  L.list = error ? [] : data; if (error) L.err = t('loadFail');
+}
+async function enter() {
+  try {
+    const { data: { user } } = await sb.auth.getUser(); if (!user) { me = null; return render(); }
+    const { data, error } = await sb.from('profiles').select('class_id,is_admin').eq('user_id', user.id).maybeSingle();
+    if (error) throw error;
+    me = data || { class_id: null, is_admin: false };
+    if (!me.is_admin && !me.class_id) { classes = []; return render(); }
+    await loadClasses(); curQ = null; await loadQuarter(); live(); S.view = 'reg';
+  } catch (err) { me = me || {}; fatal = t('loadFail') + ' (' + (err?.message || err) + ')'; }
+  render();
+}
+async function boot() {
+  if (!window.supabase || !window.CONFIG || /YOUR-/.test(CONFIG.SUPABASE_URL + CONFIG.SUPABASE_ANON_KEY)) { fatal = t('setup'); return render(); }
+  sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) await enter(); else { await loadLoginList(); render(); }
+}
+boot();
+})();
+</script>
+</body>
+</html>
