@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
 <title>Escuela Sabática (demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
@@ -67,6 +66,16 @@ h2{font-size:28px;margin:8px 0 6px}
 .box{justify-self:center;width:56px;height:56px;border:2px solid var(--rule);border-radius:3px;background:var(--paper);font:700 30px/1 var(--serif);color:transparent}
 .box[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
 .box.st[aria-pressed=true]{background:var(--gold);border-color:var(--gold)}
+
+/* Closed Saturdays (teachers) */
+.lock{background:#fdf6e3;border-left:5px solid var(--gold);padding:12px 14px;font-weight:700;margin:0 0 14px}
+.box:disabled{cursor:default}
+.sq:disabled{opacity:.35;cursor:default}
+.ro{font:600 22px var(--serif);text-align:right}
+
+/* Export: print + download side by side */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary.alt{background:var(--paper);color:var(--wine);border:2px solid var(--wine)}
 
 /* Remove-names mode */
 .lr .rm{grid-column:span 2;justify-self:end;min-height:50px;padding:0 16px;border:2px solid #a1261b;border-radius:3px;background:none;color:#a1261b;font-weight:700}
@@ -147,16 +156,14 @@ nav button[aria-current=page]{color:var(--wine);text-decoration:underline;text-d
 </style>
 </head>
 <body>
-<div class="demo" role="note">Demo con datos de ejemplo desde enero de 2025: cualquier contraseña funciona y nada se guarda. <span>Demo with sample data since January 2025: any password works, nothing is saved.</span></div>
+<div class="demo" role="note">Demo con datos de ejemplo: cualquier contraseña funciona y nada se guarda. <span>Demo with sample data: any password works, nothing is saved.</span></div>
 <header><div class="wrap">
   <div style="flex:1 1 auto"><h1 id="title">Escuela Sabática</h1><p id="who"></p></div>
   <button class="link" id="lang" type="button">English</button>
   <button class="link" id="out" type="button" data-act="logout" hidden>Salir</button>
 </div></header>
-
 <main class="wrap" id="app"><p class="note">Cargando…</p></main>
 <nav id="nav" hidden></nav>
-
 <script>
 // =====================================================================
 // DEMO ONLY: a pretend Supabase that keeps everything in memory.
@@ -175,13 +182,6 @@ nav button[aria-current=page]{color:var(--wine);text-decoration:underline;text-d
     ['c8','Clase 3',['Esther Castillo','Raúl Domínguez','Silvia Herrera','Fernando Lara','Irma Acosta','Héctor Cordero','Marta Bravo']],
     ['c9','Clase 4',['Samuel Ibarra','Noemí Prieto','Rubén Esquivel','Lidia Montes','Abel Quiroga']]
   ];
-  // One former member per class: came until LEFT, then was removed from the roster.
-  // Their old attendance must still show in old weeks and in the PDF.
-  const FORMER = ['Rebeca Salinas','Joaquín Peralta','Martina Cárdenas','Iván Robles','Lorena Paz','Ernesto Villa','Graciela Mora','Óscar Beltrán','Norma Treviño'];
-  const LEFT = '2026-11-07';     // first Saturday they no longer came
-  const JOINED = '2026-03-07';   // the last name on each roster is a newcomer who started this day
-  const START_YEAR = 2025;       // sample data runs from January 2025
-
   const db = {
     classes: CLASSES.map(([id, name, members], i) => ({ id, name, sort: i + 1, members, login_email: id + '@demo.org',
       goals: { ofrenda: 150 + members.length * 20, miembros: members.length + 2, estudio: Math.ceil(members.length * 0.7), filiales: i > 4 ? 1 : '' } })),
@@ -190,50 +190,35 @@ nav button[aria-current=page]{color:var(--wine);text-decoration:underline;text-d
   };
   db.classes.forEach(c => db.profiles.push({ user_id: 'u-' + c.id, class_id: c.id, is_admin: false }));
 
-  // ---------- Sample attendance ----------
-  // Every Saturday from January 2025 up to (not including) the latest Saturday,
-  // so "today" is left blank for you to record.
+  // Sample attendance: every Saturday of this quarter and last, up to (not including) the latest Saturday
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const today = new Date(); const last = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 1) % 7));
-
-  // Each person's habit: the first name never misses and always studies (so
-  // "Todos los sábados" isn't always 0), the second almost never misses,
-  // everyone else comes most weeks.
-  const habit = {};
-  db.classes.forEach((c, ci) => {
-    c.members.forEach((n, i) => { habit[c.id + n] = i === 0 ? { come: 1, study: 1 } : i === 1 ? { come: 0.97, study: 0.9 } : { come: 0.6 + rnd() * 0.32, study: 0.35 + rnd() * 0.5 }; });
-    habit[c.id + FORMER[ci]] = { come: 0.85, study: 0.6 };
-  });
-
-  for (let y = START_YEAR; y <= last.getFullYear(); y++) for (let q = 0; q < 4; q++) {
-    const st = new Date(y, q * 3, 1), en = new Date(y, q * 3 + 3, 1); if (st > last) break;
-    const f = new Date(st); f.setDate(1 + (6 - st.getDay() + 7) % 7);
+  const qStart = (y, q) => new Date(y, q * 3, 1);
+  let q = Math.floor(last.getMonth() / 3), y = last.getFullYear();
+  const quarters = [[y, q], q ? [y, q - 1] : [y - 1, 3]];
+  for (const [yy, qq] of quarters) {
+    const st = qStart(yy, qq), en = qStart(yy, qq + 1), f = new Date(st); f.setDate(1 + (6 - st.getDay() + 7) % 7);
     let w = 0;
     for (const d = new Date(f); d < en; d.setDate(d.getDate() + 7)) {
       w++; if (d >= last) continue;
-      const day = ymd(d);
-      db.classes.forEach((c, ci) => {
-        if (rnd() < 0.03) return;   // now and then a class skips a Saturday (special program): no record
-        const newcomer = c.members[c.members.length - 1];
-        const people = [...c.members.filter(n => n !== newcomer || day >= JOINED), ...(day < LEFT ? [FORMER[ci]] : [])];
-        const presentes = people.filter(n => rnd() < habit[c.id + n].come);
-        const estudio = presentes.filter(n => rnd() < habit[c.id + n].study);
-        db.weeks.push({ id: `${c.id}_${y}-T${q + 1}_${w}`, class_id: c.id, quarter: `${y}-T${q + 1}`, date: day, week: w,
-          miembros: people.length, pres_n: presentes.length, est_n: estudio.length, visitas: Math.floor(rnd() * 3),
+      for (const c of db.classes) {
+        const presentes = c.members.filter(() => rnd() < 0.78), estudio = presentes.filter(() => rnd() < 0.65);
+        db.weeks.push({ id: `${c.id}_${yy}-T${qq + 1}_${w}`, class_id: c.id, quarter: `${yy}-T${qq + 1}`, date: ymd(d), week: w,
+          miembros: c.members.length, pres_n: presentes.length, est_n: estudio.length, visitas: Math.floor(rnd() * 3),
           ofrenda: Math.round((2 + rnd() * 5) * presentes.length * 2) / 2, presentes, estudio, visit_names: rnd() < 0.2 ? 'Familia Ochoa' : '' });
-      });
+      }
     }
   }
 
   let user = null;
   const copy = x => JSON.parse(JSON.stringify(x));
-  // Minimal query builder: select / eq / in / order / maybeSingle / upsert / update / insert
+  // Minimal query builder: select / eq / order / maybeSingle / upsert / update / insert
   function from(table) {
     const st = { filters: [], op: 'select', payload: null, order: null, single: false };
     const run = () => {
       const rows = db[table];
-      const match = r => st.filters.every(([k, v, op]) => op === 'in' ? v.includes(r[k]) : r[k] === v);
+      const match = r => st.filters.every(([k, v]) => r[k] === v);
       if (st.op === 'select') {
         let out = rows.filter(match).map(copy); if (st.order) out.sort((a, b) => (a[st.order] || 0) - (b[st.order] || 0));
         if (table !== 'profiles' && user && !user.admin) out = out.filter(r => (table === 'classes' ? r.id : r.class_id) === user.cls);
@@ -245,7 +230,6 @@ nav button[aria-current=page]{color:var(--wine);text-decoration:underline;text-d
     };
     const b = {
       select() { st.op = 'select'; return b; }, eq(k, v) { st.filters.push([k, v]); return b; },
-      in(k, v) { st.filters.push([k, v, 'in']); return b; },
       order(k) { st.order = k; return b; }, maybeSingle() { st.single = true; return b; },
       upsert(p) { st.op = 'upsert'; st.payload = p; return b; }, update(p) { st.op = 'update'; st.payload = p; return b; },
       insert(p) { st.op = 'insert'; st.payload = p; return b; },
@@ -266,12 +250,12 @@ nav button[aria-current=page]{color:var(--wine);text-decoration:underline;text-d
     },
     rpc: async () => ({ data: db.classes.map(c => ({ id: c.id, name: c.name, login_email: c.login_email })), error: null }),
     from,
-    channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },
-    removeAllChannels: async () => {}
+    channel: () => { const c = { on: () => c, subscribe: () => c }; return c; }
   }) };
 
   window.CONFIG = { SUPABASE_URL: 'demo', SUPABASE_ANON_KEY: 'demo', ADMIN_EMAIL: 'secretaria@demo.org', NUMERIC_PASSWORDS: true, CHURCH_NAME: '' };
 })();
+
 </script>
 <script>
 /* =====================================================================
@@ -296,12 +280,13 @@ const T = {
   password:'Contraseña',enter:'Entrar',back:'Volver',badPw:'Esa contraseña no es correcta.',
   noProfile:'Esta cuenta no tiene una clase asignada. Pide al secretario que la conecte.',
   setup:'Falta configurar Supabase en config.js.',loadFail:'No se pudo cargar. Revisa el internet y vuelve a abrir la página.',
-  total:'Total',avg:'Promedio (÷{n})',goals:'Blancos',gOfr:'Ofrenda para Misiones',gMem:'Miembros',gEst:'Estudio diario (promedio)',gFil:'Escuelas Filiales',noGoal:'sin blanco',
+  total:'Total',avg:'Promedio (÷{n})',avgW:'promedio',goals:'Blancos',gOfr:'Ofrenda para Misiones',gMem:'Miembros',gEst:'Estudio diario (promedio)',gFil:'Escuelas Filiales',noGoal:'sin blanco',
   allTitle:'Todas las clases',avgAtt:'Asistencia promedio',ofrTot:'Ofrenda del trimestre',cls:'Clase',all:'Todas',
-  expTitle:'Exportar a PDF',expNote:'Haz uno cada mes o cuando lo necesites. Incluye la tabla de cada clase y la asistencia de cada persona.',
-  month:'Mes',year:'Año',light:'Claro',dark:'Oscuro',download:'Descargar PDF',making:'Preparando el PDF…',dlOk:'Listo. Revisa tus descargas.',dlErr:'No se pudo crear el PDF. Revisa el internet e intenta otra vez.',
+  expTitle:'Exportar a PDF',expNote:'Imprime o descarga el reporte de un sábado, de un mes o del trimestre.',
+  weekly:'Semana',print:'Imprimir',printOk:'Se abrió el PDF para imprimir.',popup:'El navegador bloqueó la ventana, así que se descargó el PDF.',
+  locked:'Este sábado ya está cerrado. Solo el secretario puede cambiarlo.',notRecorded:'No se registró asistencia este sábado.',yes:'Sí',weekOf:'Semana {n} de {m}',
+  month:'Mes',light:'Claro',dark:'Oscuro',download:'Descargar',making:'Preparando el PDF…',dlOk:'Listo. Revisa tus descargas.',dlErr:'No se pudo crear el PDF. Revisa el internet e intenta otra vez.',
   pdfTitle:'Escuela Sabática',created:'Creado el',byPerson:'Asistencia por persona',legend:'P = presente     E = estudió la lección cada día',times:'Veces',visitorsN:'Visitas (nombres)',noData:'Sin datos',
-  everySat:'Todos los sábados',everyNote:'Total = todos los sábados sumados. Todos los sábados = cuántas personas vinieron (o estudiaron) cada sábado que la clase registró. Sábados en este periodo: {n}.',
   className:'Nombre de la clase',loginEmail:'Correo de la cuenta de esta clase',names:'Nombres, uno por línea',save:'Guardar cambios',addClass:'Agregar otra clase',
   goalOfr:'Blanco de ofrenda ($)',goalMem:'Blanco de miembros',goalEst:'Blanco de estudio diario',goalFil:'Blanco de escuelas filiales'},
  en:{title:'Sabbath School',other:'Español',logout:'Sign out',reg:'Record',res:'Quarter',lid:'All',exp:'Export',aj:'Settings',
@@ -316,12 +301,13 @@ const T = {
   password:'Password',enter:'Sign in',back:'Back',badPw:'That password isn’t right.',
   noProfile:'This account has no class assigned. Ask the secretary to connect it.',
   setup:'Supabase isn’t set up yet in config.js.',loadFail:'Could not load. Check the internet and open the page again.',
-  total:'Total',avg:'Average (÷{n})',goals:'Goals',gOfr:'Mission offering',gMem:'Members',gEst:'Daily study (average)',gFil:'Branch Sabbath Schools',noGoal:'no goal',
+  total:'Total',avg:'Average (÷{n})',avgW:'average',goals:'Goals',gOfr:'Mission offering',gMem:'Members',gEst:'Daily study (average)',gFil:'Branch Sabbath Schools',noGoal:'no goal',
   allTitle:'All classes',avgAtt:'Average attendance',ofrTot:'Quarter offering',cls:'Class',all:'All',
-  expTitle:'Export to PDF',expNote:'Make one every month or whenever you need it. It includes each class table and each person’s attendance.',
-  month:'Month',year:'Year',light:'Light',dark:'Dark',download:'Download PDF',making:'Making the PDF…',dlOk:'Done. Check your downloads.',dlErr:'Could not make the PDF. Check the internet and try again.',
+  expTitle:'Export to PDF',expNote:'Print or download the report for one Saturday, a month or the quarter.',
+  weekly:'Week',print:'Print',printOk:'The PDF opened for printing.',popup:'The browser blocked the window, so the PDF was downloaded.',
+  locked:'This Saturday is closed. Only the secretary can change it.',notRecorded:'No attendance was recorded this Saturday.',yes:'Yes',weekOf:'Week {n} of {m}',
+  month:'Month',light:'Light',dark:'Dark',download:'Download',making:'Making the PDF…',dlOk:'Done. Check your downloads.',dlErr:'Could not make the PDF. Check the internet and try again.',
   pdfTitle:'Sabbath School',created:'Created',byPerson:'Attendance by person',legend:'P = present     E = studied the lesson every day',times:'Times',visitorsN:'Visitors (names)',noData:'No data',
-  everySat:'Every Saturday',everyNote:'Total = all Saturdays added up. Every Saturday = how many people came (or studied) on every Saturday the class recorded. Saturdays in this period: {n}.',
   className:'Class name',loginEmail:'This class’s login email',names:'Names, one per line',save:'Save changes',addClass:'Add another class',
   goalOfr:'Offering goal ($)',goalMem:'Members goal',goalEst:'Daily study goal',goalFil:'Branch schools goal'}
 };
@@ -357,12 +343,16 @@ const monthName = s => cap(parse(s).toLocaleDateString(loc(), { month: 'long', y
 
 // ---------- State ----------
 const S = { view: 'reg', cls: null, rcls: null, date: ymd(lastSat(new Date())), editing: false, rmAsk: -1 };
-const E = { mode: 'month', ref: S.date.slice(0, 7) + '-01', cid: '', theme: 'light', msg: '', busy: false };
+const E = { mode: 'week', wk: S.date, ref: S.date.slice(0, 7) + '-01', cid: '', theme: 'light', msg: '', busy: false };
 const L = { step: 'pick', list: [], email: '', label: '', err: '', busy: false };
 let sb = null, me = null, classes = [], weeks = {}, curQ = null, stat = '', lastEdit = 0, fatal = '';
 const pending = {}, timers = {}, saving = {}, again = {};
 const cls = id => classes.find(c => c.id === id);
 const isAdmin = () => !!me?.is_admin;
+// Teachers may only change the current Saturday (this Saturday until next Friday).
+// The database enforces the same rule; this just keeps the screen honest.
+const curSat = () => ymd(lastSat(new Date()));
+const locked = () => !isAdmin() && S.date !== curSat();
 const wid = (cid, date) => { const q = qInfo(date); return cid + '_' + q.key + '_' + (q.sats.indexOf(date) + 1); };
 
 // ---------- Database ----------
@@ -399,21 +389,14 @@ function rec(cid, date) {
 }
 const COLS = ['id','class_id','quarter','date','week','miembros','pres_n','est_n','visitas','ofrenda','presentes','estudio','visit_names'];
 function edit(fn) {
-  const c = cls(S.cls); if (!c) return;
+  const c = cls(S.cls); if (!c || locked()) return;
   const r = JSON.parse(JSON.stringify(rec(S.cls, S.date)));
   r.presentes = r.presentes || []; r.estudio = r.estudio || [];
   fn(r);
   if (c.members.length) {
-    // An older Saturday that was already saved keeps everyone marked on it, even people
-    // removed from the roster later, and keeps its own member count.
-    const past = !!weeks[r.id] && r.date < ymd(lastSat(new Date()));
-    if (!past) {   // this week or a brand-new record: match today's roster
-      r.presentes = r.presentes.filter(n => c.members.includes(n));
-      r.estudio = r.estudio.filter(n => c.members.includes(n));
-      r.miembros = c.members.length;
-    }
-    r.pres_n = r.presentes.length; r.est_n = r.estudio.length;
-    r.miembros = Math.max(r.miembros | 0, new Set([...r.presentes, ...r.estudio]).size);
+    r.presentes = r.presentes.filter(n => c.members.includes(n));
+    r.estudio = r.estudio.filter(n => c.members.includes(n));
+    r.pres_n = r.presentes.length; r.est_n = r.estudio.length; r.miembros = c.members.length;
   }
   for (const k of ['pres_n','est_n','visitas','miembros']) r[k] = Math.max(0, r[k] | 0);
   pending[r.id] = r; lastEdit = Date.now(); paintEntry();
@@ -436,7 +419,7 @@ function dayLine() {
   const q = qInfo(S.date);
   return `<div class="day"><button class="sq" data-act="prev" aria-label="Previous week">‹</button>
     <div><b>${esc(longDay(S.date))}</b><span>${t('week')} ${q.sats.indexOf(S.date) + 1} ${t('of')} ${q.sats.length}, ${esc(q.label.toLowerCase())}</span></div>
-    <button class="sq" data-act="next" aria-label="Next week">›</button></div>`;
+    <button class="sq" data-act="next" aria-label="Next week" ${!isAdmin() && S.date >= curSat() ? 'disabled' : ''}>›</button></div>`;
 }
 const tabs = (act, sel, withAll) => `<div class="tabs" role="group">${withAll ? `<button data-act="${act}" data-id="" aria-pressed="${!sel}">${t('all')}</button>` : ''}${classes.map(c => `<button data-act="${act}" data-id="${esc(c.id)}" aria-pressed="${c.id === sel}">${esc(c.name)}</button>`).join('')}</div>`;
 const counter = (label, k, v) => `<div class="line"><span>${label}</span><div class="ctl"><button class="sq" data-act="dec" data-k="${k}" aria-label="−">−</button><output id="o-${k}">${v}</output><button class="sq" data-act="inc" data-k="${k}" aria-label="+">+</button></div></div>`;
@@ -459,6 +442,7 @@ function vReg() {
   if (!cls(S.cls)) S.cls = classes[0]?.id;
   const c = cls(S.cls); if (!c) return `<p class="note">${t('loadFail')}</p>`;
   const r = rec(S.cls, S.date);
+  if (locked()) return dayLine() + `<p class="lock">${t('locked')}</p>` + readOnly(c, r);
   const body = c.members.length && S.editing
     ? `<p class="note">${t('editNote')}</p><div class="ledger">${c.members.map((n, i) => `<div class="lr"><span class="nm">${esc(n)}</span>
         <button class="rm${S.rmAsk === i ? ' ask' : ''}" data-act="rm" data-i="${i}">${S.rmAsk === i ? t('sure') : t('remove')}</button></div>`).join('')}</div>
@@ -487,6 +471,20 @@ function paintEntry() {
   $('tally').textContent = fill(t('tally'), { p: r.pres_n, m: r.miembros, e: r.est_n, v: r.visitas });
 }
 
+// A closed Saturday, shown but not editable
+function readOnly(c, r) {
+  if (!weeks[r.id]) return `<p class="note">${t('notRecorded')}</p>`;
+  const names = [...new Set([...c.members, ...(r.presentes || [])])];
+  const ledger = names.length ? `<div class="ledger"><div class="lh"><span>${t('name')}</span><span>${t('present')}</span><span>${t('studied')}</span></div>
+    ${names.map(n => `<div class="lr"><span class="nm">${esc(n)}</span>
+      <button class="box" disabled aria-label="${esc(n)}: ${t('present')}" aria-pressed="${r.presentes.includes(n)}">✓</button>
+      <button class="box st" disabled aria-label="${esc(n)}: ${t('studied')}" aria-pressed="${r.estudio.includes(n)}">✓</button></div>`).join('')}</div>`
+    : `<div class="line"><span>${t('presents')}</span><b class="ro">${r.pres_n} / ${r.miembros}</b></div><div class="line"><span>${t('study')}</span><b class="ro">${r.est_n}</b></div>`;
+  return ledger + `<div class="line"><span>${t('visits')}</span><b class="ro">${r.visitas}</b></div>` +
+    (r.visit_names ? `<div class="line"><span>${t('visitNames')}</span><b class="ro">${esc(r.visit_names)}</b></div>` : '') +
+    `<div class="line"><span>${t('offering')}</span><b class="ro">${money(r.ofrenda)}</b></div>
+    <p class="tally">${fill(t('tally'), { p: r.pres_n, m: r.miembros, e: r.est_n, v: r.visitas })}</p>`;
+}
 function goal(label, val, g, f) {
   g = Number(g) || 0; const p = g ? Math.min(100, val / g * 100) : 0;
   return `<div class="goal"><p><b>${label}</b><span>${f(val)} / ${g ? f(g) : t('noGoal')}</span></p>${g ? `<div class="meter"><i style="width:${p}%"></i></div>` : ''}</div>`;
@@ -520,14 +518,16 @@ function vAll() {
 }
 function vExp() {
   if (!isAdmin()) E.cid = me.class_id;
-  const per = period().label;
+  const per = E.mode === 'week' ? longDay(E.wk) : E.mode === 'month' ? monthName(E.ref) : qInfo(E.ref).label;
+  const perSub = E.mode === 'week' ? fill(t('weekOf'), { n: qInfo(E.wk).sats.indexOf(E.wk) + 1, m: qInfo(E.wk).sats.length }) : '';
   const pick = (act, opts, cur) => `<div class="pick">${opts.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   return `<h2>${t('expTitle')}</h2><p class="note">${t('expNote')}</p>
-    ${pick('emode', [['month', t('month')], ['quarter', t('quarter')], ['year', t('year')]], E.mode)}
-    <div class="day"><button class="sq" data-act="eprev" aria-label="Previous">‹</button><div><b>${esc(per)}</b></div><button class="sq" data-act="enext" aria-label="Next">›</button></div>
+    ${pick('emode', [['week', t('weekly')], ['month', t('month')], ['quarter', t('quarter')]], E.mode)}
+    <div class="day"><button class="sq" data-act="eprev" aria-label="Previous">‹</button><div><b>${esc(per)}</b>${perSub ? `<span>${esc(perSub)}</span>` : ''}</div><button class="sq" data-act="enext" aria-label="Next">›</button></div>
     ${isAdmin() ? tabs('ecls', E.cid, true) : ''}
     ${pick('etheme', [['light', t('light')], ['dark', t('dark')]], E.theme)}
-    <button class="primary" data-act="pdf" ${E.busy ? 'disabled' : ''}>${E.busy ? t('making') : t('download')}</button>
+    <div class="two"><button class="primary" data-act="print" ${E.busy ? 'disabled' : ''}>${E.busy ? t('making') : t('print')}</button>
+    <button class="primary alt" data-act="pdf" ${E.busy ? 'disabled' : ''}>${t('download')}</button></div>
     <p class="status" aria-live="polite">${E.msg ? t(E.msg) : ''}</p>`;
 }
 function vAj() {
@@ -581,21 +581,14 @@ async function libs() {
   if (!window.jspdf) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   if (!window.jspdf.jsPDF.API.autoTable) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
 }
-// The chosen export period: its Saturdays, the quarters they belong to, and its title
-function period() {
-  const q = qInfo(E.ref), y = parse(E.ref).getFullYear();
-  if (E.mode === 'year') {
-    const qs = [0, 1, 2, 3].map(i => qInfo(y + '-' + pad(i * 3 + 1) + '-01'));
-    return { qs, sats: qs.flatMap(x => x.sats), label: t('year') + ' ' + y };
-  }
-  if (E.mode === 'month') return { qs: [q], sats: q.sats.filter(s => s.startsWith(E.ref.slice(0, 7))), label: monthName(E.ref) };
-  return { qs: [q], sats: q.sats, label: q.label };
-}
-async function makePdf() {
+// Builds the PDF and then prints it (in a window opened during the tap) or downloads it
+async function makePdf(win) {
   await libs();
-  const P = period(), sats = P.sats, per = P.label;
-  const wk = d => qInfo(d).sats.indexOf(d) + 1;   // week number inside its own quarter
-  const { data, error } = await sb.from('weeks').select('*').in('quarter', P.qs.map(x => x.key));
+  const q = qInfo(E.mode === 'week' ? E.wk : E.ref), ym = E.ref.slice(0, 7);
+  const sats = E.mode === 'week' ? [E.wk] : E.mode === 'month' ? q.sats.filter(s => s.startsWith(ym)) : q.sats;
+  const per = E.mode === 'week' ? cap(longDay(E.wk)) + ', ' + fill(t('weekOf'), { n: q.sats.indexOf(E.wk) + 1, m: q.sats.length }).toLowerCase()
+    : E.mode === 'month' ? monthName(E.ref) : q.label, n = sats.length || 1;
+  const { data, error } = await sb.from('weeks').select('*').eq('quarter', q.key);
   if (error) throw error;
   const recs = {}; data.forEach(r => { recs[r.id] = r; });
   const get = (cid, d) => recs[wid(cid, d)];
@@ -607,8 +600,8 @@ async function makePdf() {
   const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' }), W = 612;
   const painted = new Set();
   const paint = () => { const p = doc.getCurrentPageInfo().pageNumber; if (painted.has(p)) return; painted.add(p); doc.setFillColor(...C.bg); doc.rect(0, 0, W, 792, 'F'); };
-  const text = (s, x, y, size, font, col, maxW) => { doc.setFont(font === 'serif' ? 'times' : 'helvetica', font === 'serif' || font === 'bold' ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...(col || C.ink)); doc.text(String(s), x, y, maxW ? { maxWidth: maxW } : {}); };
-  const table = o => doc.autoTable({ theme: 'grid', margin: { left: 40, right: 40, top: 50 }, showFoot: 'lastPage',
+  const text = (s, x, y, size, font, col) => { doc.setFont(font === 'serif' ? 'times' : 'helvetica', font === 'serif' || font === 'bold' ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...(col || C.ink)); doc.text(String(s), x, y); };
+  const table = o => doc.autoTable({ theme: 'grid', margin: { left: 40, right: 40, top: 50 },
     styles: { fontSize: 10, textColor: C.ink, lineColor: C.line, lineWidth: 0.6, fillColor: C.bg, halign: 'center', cellPadding: 4 },
     headStyles: { fillColor: C.head, textColor: C.headInk, fontStyle: 'bold' }, alternateRowStyles: { fillColor: C.alt },
     footStyles: { fillColor: C.foot, textColor: C.ink, fontStyle: 'bold' }, willDrawPage: paint, ...o });
@@ -616,69 +609,84 @@ async function makePdf() {
   const head = (title, sub) => { paint(); text(title, 40, 66, 30, 'serif'); doc.setDrawColor(...C.line); doc.setLineWidth(1); doc.line(40, 76, W - 40, 76); doc.line(40, 79, W - 40, 79); text(sub, 40, 98, 12, 'sans', C.mute); };
   const sum = (cid, k) => sats.reduce((a, d) => a + (Number(get(cid, d)?.[k]) || 0), 0);
   const membersOf = c => { const r = [...sats].reverse().map(d => get(c.id, d)).find(Boolean); return r ? r.miembros : c.members.length; };
-  // How many people were marked (k = 'presentes' or 'estudio') on EVERY Saturday the class
-  // recorded in the period. '-' if the class recorded nothing or doesn't use names.
-  const everySat = (c, k) => {
-    const rs = sats.map(d => get(c.id, d)).filter(Boolean);
-    const usesNames = c.members.length || rs.some(r => (r.presentes || []).length || (r.estudio || []).length);
-    if (!rs.length || !usesNames) return '-';
-    let common = new Set(rs[0][k] || []);
-    for (const r of rs.slice(1)) { const s = new Set(r[k] || []); common = new Set([...common].filter(nm => s.has(nm))); }
-    return common.size;
-  };
-  const addUp = a => a.some(x => x !== '-') ? a.reduce((s, x) => s + (x === '-' ? 0 : x), 0) : '-';
 
-  // Summary page: totals (all Saturdays added up) and "every Saturday" counts per class
   head(t('pdfTitle'), per + '      ' + t('created') + ' ' + new Date().toLocaleDateString(loc()));
-  const tot = { m: 0, p: 0, pa: [], e: 0, ea: [], v: 0, o: 0 };
-  const body = list.map(c => {
-    const m = membersOf(c), p = sum(c.id, 'pres_n'), pa = everySat(c, 'presentes'), e = sum(c.id, 'est_n'), ea = everySat(c, 'estudio'), v = sum(c.id, 'visitas'), o = sum(c.id, 'ofrenda');
-    tot.m += m; tot.p += p; tot.pa.push(pa); tot.e += e; tot.ea.push(ea); tot.v += v; tot.o += o;
-    return [c.name, m, p, pa, e, ea, v, money(o)]; });
-  const cellOf = (content, o) => ({ content, ...o });
-  table({ startY: 114,
-    head: [[cellOf(t('cls'), { rowSpan: 2 }), cellOf(t('members'), { rowSpan: 2 }), cellOf(t('presents'), { colSpan: 2 }), cellOf(t('study'), { colSpan: 2 }), cellOf(t('visits'), { rowSpan: 2 }), cellOf(t('offering'), { rowSpan: 2 })],
-           [t('total'), t('everySat'), t('total'), t('everySat')]],
-    body, foot: [[t('total'), tot.m, tot.p, addUp(tot.pa), tot.e, addUp(tot.ea), tot.v, money(tot.o)]],
-    columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } } });
-  text(fill(t('everyNote'), { n: sats.length }), 40, doc.lastAutoTable.finalY + 18, 9, 'sans', C.mute, W - 80);
+  if (E.mode === 'week') weekReport(); else periodReport();
+  return finish();
+
+  // One Saturday: a summary of the classes, then who came in each class
+  function weekReport() {
+    const d = E.wk, dash = '–';
+    const tot = { m: 0, p: 0, e: 0, v: 0, o: 0 };
+    const body = list.map(c => { const r = get(c.id, d); if (!r) return [c.name, c.members.length, dash, dash, dash, dash];
+      tot.m += r.miembros; tot.p += r.pres_n; tot.e += r.est_n; tot.v += r.visitas; tot.o += Number(r.ofrenda) || 0;
+      return [c.name, r.miembros, r.pres_n, r.est_n, r.visitas, money(r.ofrenda)]; });
+    table({ startY: 114, head: [[t('cls'), t('members'), t('presents'), t('study'), t('visits'), t('offering')]], body,
+      foot: list.length > 1 ? [[t('total'), tot.m, tot.p, tot.e, tot.v, money(tot.o)]] : undefined,
+      columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } } });
+    for (const c of list) {
+      const r = get(c.id, d);
+      let y = doc.lastAutoTable.finalY + 34; if (y > 690) { doc.addPage(); paint(); y = 64; }
+      text(c.name, 40, y, 15, 'serif');
+      if (!r) { text(t('notRecorded'), 40, y + 18, 10, 'sans', C.mute); doc.lastAutoTable.finalY = y + 10; continue; }
+      const names = [...new Set([...c.members, ...(r.presentes || [])])];
+      if (names.length) table({ startY: y + 10, styles: { fontSize: 9, textColor: C.ink, lineColor: C.line, lineWidth: 0.6, fillColor: C.bg, halign: 'center', cellPadding: 3 },
+        head: [[t('name'), t('present'), t('studied')]],
+        body: names.map(nm => [nm, (r.presentes || []).includes(nm) ? t('yes') : '', (r.estudio || []).includes(nm) ? t('yes') : '']),
+        columnStyles: { 0: { halign: 'left' }, 1: { cellWidth: 90 }, 2: { cellWidth: 90 } } });
+      else doc.lastAutoTable.finalY = y + 4;
+      const yy = doc.lastAutoTable.finalY + 16;
+      text(fill(t('tally'), { p: r.pres_n, m: r.miembros, e: r.est_n, v: r.visitas }) + '.   ' + t('offering') + ': ' + money(r.ofrenda)
+        + (r.visit_names ? '.   ' + t('visitorsN') + ': ' + r.visit_names : ''), 40, yy, 9, 'sans', C.mute);
+      doc.lastAutoTable.finalY = yy;
+    }
+  }
+
+  function periodReport() {
+  const tot = { m: 0, p: 0, e: 0, v: 0, o: 0 };
+  const body = list.map(c => { const m = membersOf(c), p = sum(c.id, 'pres_n'), e = sum(c.id, 'est_n'), v = sum(c.id, 'visitas'), o = sum(c.id, 'ofrenda');
+    tot.m += m; tot.p += p; tot.e += e; tot.v += v; tot.o += o; return [c.name, m, one(p / n), one(e / n), v, money(o)]; });
+  table({ startY: 114, head: [[t('cls'), t('members'), t('presents') + ', ' + t('avgW'), t('study') + ', ' + t('avgW'), t('visits'), t('offering')]], body,
+    foot: [[t('total'), tot.m, one(tot.p / n), one(tot.e / n), tot.v, money(tot.o)]], columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } } });
+  text(fill(t('avg'), { n }) + ':  ' + sats.map(shortDay).join(', '), 40, doc.lastAutoTable.finalY + 18, 9, 'sans', C.mute);
 
   for (const c of list) {
     doc.addPage(); head(c.name, per);
-    const rows = sats.map(d => { const r = get(c.id, d); return [t('week') + ' ' + wk(d) + ', ' + shortDay(d), r ? r.miembros : '', r ? r.pres_n : '', r ? r.est_n : '', r ? r.visitas : '', r ? money(r.ofrenda) : '', r?.visit_names || '']; });
+    const rows = sats.map(d => { const r = get(c.id, d); return [t('week') + ' ' + (q.sats.indexOf(d) + 1) + ', ' + shortDay(d), r ? r.miembros : '', r ? r.pres_n : '', r ? r.est_n : '', r ? r.visitas : '', r ? money(r.ofrenda) : '', r?.visit_names || '']; });
     table({ startY: 114, head: [[t('week'), t('members'), t('presents'), t('study'), t('visits'), t('offering'), t('visitorsN')]], body: rows,
       foot: [[t('total'), '', sum(c.id, 'pres_n'), sum(c.id, 'est_n'), sum(c.id, 'visitas'), money(sum(c.id, 'ofrenda')), ''],
-             [t('everySat'), '', everySat(c, 'presentes'), everySat(c, 'estudio'), '', '', '']],
+             [fill(t('avg'), { n }), '', one(sum(c.id, 'pres_n') / n), one(sum(c.id, 'est_n') / n), '', '', '']],
       columnStyles: { 0: { halign: 'left' }, 6: { halign: 'left', cellWidth: 120 } } });
-    // Attendance by person: one row per name, one column per Saturday.
-    // A year is split into one grid per quarter so the columns fit on the page.
-    const chunks = E.mode === 'year' ? P.qs.map(x => ({ label: x.label, sats: x.sats })) : [{ label: '', sats }];
-    let y = doc.lastAutoTable.finalY + 34, drew = false;
-    for (const ch of chunks) {
-      const rs = ch.sats.map(d => get(c.id, d));
-      if (!rs.some(Boolean)) continue;                       // nothing recorded in this part
-      const names = [...new Set([...c.members, ...rs.flatMap(r => r ? [...(r.presentes || []), ...(r.estudio || [])] : [])])];
-      if (!names.length) continue;
-      if (y > 700) { doc.addPage(); paint(); y = 64; }
-      text(t('byPerson') + (ch.label ? ': ' + ch.label : ''), 40, y, 16, 'serif');
-      const grid = names.map(nm => { let k = 0; const cells = rs.map(r => { if (!r) return '';
-        const p = (r.presentes || []).includes(nm), e = (r.estudio || []).includes(nm); if (p) k++; return [p ? 'P' : '', e ? 'E' : ''].filter(Boolean).join(' '); }); return [nm, ...cells, k]; });
-      table({ startY: y + 10, styles: { fontSize: 8, textColor: C.ink, lineColor: C.line, lineWidth: 0.6, fillColor: C.bg, halign: 'center', cellPadding: 3 },
-        head: [[t('name'), ...ch.sats.map(shortDay), t('times')]], body: grid, columnStyles: { 0: { halign: 'left', cellWidth: 110, fontStyle: 'bold' } } });
-      y = doc.lastAutoTable.finalY + 34; drew = true;
-    }
-    if (drew) text(t('legend'), 40, doc.lastAutoTable.finalY + 16, 9, 'sans', C.mute);
-    else { if (y > 740) { doc.addPage(); paint(); y = 64; } text(t('byPerson'), 40, y, 16, 'serif'); text(t('noData'), 40, y + 20, 10, 'sans', C.mute); }
+    // Attendance by person: one row per name, one column per Saturday
+    const names = [...new Set([...c.members, ...sats.flatMap(d => get(c.id, d)?.presentes || [])])];
+    let y = doc.lastAutoTable.finalY + 34; if (y > 700) { doc.addPage(); paint(); y = 64; }
+    text(t('byPerson'), 40, y, 16, 'serif');
+    if (!names.length) { text(t('noData'), 40, y + 20, 10, 'sans', C.mute); continue; }
+    const grid = names.map(nm => { let k = 0; const cells = sats.map(d => { const r = get(c.id, d); if (!r) return '';
+      const p = (r.presentes || []).includes(nm), e = (r.estudio || []).includes(nm); if (p) k++; return [p ? 'P' : '', e ? 'E' : ''].filter(Boolean).join(' '); }); return [nm, ...cells, k]; });
+    table({ startY: y + 10, styles: { fontSize: 8, textColor: C.ink, lineColor: C.line, lineWidth: 0.6, fillColor: C.bg, halign: 'center', cellPadding: 3 },
+      head: [[t('name'), ...sats.map(shortDay), t('times')]], body: grid, columnStyles: { 0: { halign: 'left', cellWidth: 110, fontStyle: 'bold' } } });
+    text(t('legend'), 40, doc.lastAutoTable.finalY + 16, 9, 'sans', C.mute);
   }
-  const fname = (t('pdfTitle') + ' ' + per + (E.cid ? ' ' + (cls(E.cid)?.name || '') : '') + (dark ? ' ' + t('dark') : ''))
-    .replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim() + '.pdf';
-  doc.save(fname);
+  }
+
+  function finish() {
+    const label = E.mode === 'week' ? E.wk : per;   // e.g. 2026-12-26
+    const fname = (t('pdfTitle') + ' ' + label + (E.cid ? ' ' + (cls(E.cid)?.name || '') : '') + (dark ? ' ' + t('dark') : ''))
+      .replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim() + '.pdf';
+    if (win) { doc.autoPrint(); win.location.href = doc.output('bloburl'); return 'printOk'; }
+    doc.save(fname); return 'dlOk';
+  }
 }
 
 // ---------- Taps and typing ----------
-async function move(days) { const d = parse(S.date); d.setDate(d.getDate() + days); S.date = ymd(d); stat = '';
+async function move(days) { const d = parse(S.date); d.setDate(d.getDate() + days);
+  if (!isAdmin() && ymd(d) > curSat()) return;
+  S.date = ymd(d); stat = ''; S.editing = false;
   try { await loadQuarter(); } catch (e) {} render(); }
-function emove(dir) { const d = parse(E.ref); d.setMonth(d.getMonth() + dir * { month: 1, quarter: 3, year: 12 }[E.mode]); E.ref = ymd(d); E.msg = ''; render(); }
+function emove(dir) {
+  if (E.mode === 'week') { const w = parse(E.wk); w.setDate(w.getDate() + dir * 7); E.wk = ymd(w); E.msg = ''; return render(); }
+  const d = parse(E.ref); d.setMonth(d.getMonth() + dir * (E.mode === 'month' ? 1 : 3)); E.ref = ymd(d); E.msg = ''; render(); }
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -686,7 +694,7 @@ document.addEventListener('click', async e => {
   if (a === 'view') { S.view = b.dataset.v; S.editing = false; S.rmAsk = -1; stat = ''; E.msg = ''; render(); scrollTo(0, 0); }
   else if (a === 'pick') { L.email = b.dataset.email; L.label = b.dataset.label; L.step = 'pw'; L.err = ''; render(); }
   else if (a === 'lback') { L.step = 'pick'; L.err = ''; render(); }
-  else if (a === 'logout') { await sb.removeAllChannels(); await sb.auth.signOut(); me = null; classes = []; weeks = {}; curQ = null; L.step = 'pick'; await loadLoginList(); render(); scrollTo(0, 0); }
+  else if (a === 'logout') { await sb.auth.signOut(); me = null; E.cid = ''; S.cls = S.rcls = null; S.date = E.wk = curSat(); classes = []; weeks = {}; curQ = null; L.step = 'pick'; await loadLoginList(); render(); scrollTo(0, 0); }
   else if (a === 'prev') move(-7); else if (a === 'next') move(7);
   else if (a === 'cls') { S.cls = b.dataset.id; S.editing = false; S.rmAsk = -1; stat = ''; render(); }
   else if (a === 'rcls') { S.rcls = b.dataset.id; render(); }
@@ -707,8 +715,13 @@ document.addEventListener('click', async e => {
   else if (a === 'eprev') emove(-1); else if (a === 'enext') emove(1);
   else if (a === 'ecls') { E.cid = b.dataset.id; E.msg = ''; render(); }
   else if (a === 'etheme') { E.theme = b.dataset.v; render(); }
-  else if (a === 'pdf') { if (E.busy) return; E.busy = true; E.msg = ''; render();
-    try { await makePdf(); E.msg = 'dlOk'; } catch (err) { E.msg = 'dlErr'; } E.busy = false; render(); }
+  else if (a === 'pdf' || a === 'print') { if (E.busy) return;
+    // Open the print window now, during the tap, or the browser blocks it
+    let win = null; if (a === 'print') { win = window.open('', '_blank'); }
+    E.busy = true; E.msg = ''; render();
+    try { E.msg = await makePdf(win); if (a === 'print' && !win) E.msg = 'popup'; }
+    catch (err) { E.msg = 'dlErr'; try { win && win.close(); } catch (e2) {} }
+    E.busy = false; render(); }
   else if (a === 'savecls') { const box = b.closest('.set'), f = k => box.querySelector(`[data-f=${k}]`).value.trim(), out = box.querySelector('.saved');
     const members = [...new Set(box.querySelector('[data-f=members]').value.split('\n').map(s => s.trim()).filter(Boolean))];
     const { error } = await sb.from('classes').update({ name: f('name') || cls(b.dataset.id).name, login_email: f('login_email') || null, members,
@@ -759,6 +772,7 @@ async function boot() {
 }
 boot();
 })();
+
 </script>
 </body>
 </html>
